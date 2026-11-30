@@ -82,3 +82,11 @@ limit of 0.005 set beforehand. `code/model/predict_b50.py` rebuilds the forecast
 lists the SHA-256 of each file. `code/model/b50/` has the R1 code; its `recipe/` folder is an exact copy of the study's code, so
 its comments still describe the original study. The training scripts need a server and a GPU. Only `best.py` (settings) and
 `extend.py` (test window) change how the recipe runs, and `package_b50.py` saves the models.
+
+### Why we rebuilt B50
+The earlier run saved forecasts. The rebuild also saved all 12 R1 models and the inputs needed to run them. A reader can now
+reproduce the forecast on a laptop instead of trusting an unexplained prediction file or repeating the server training.
+
+This was a packaging and reproducibility step. We retained the selected recipe and checked that its predictions closely
+matched the earlier B50. It adds no evidence of an accuracy gain and does not remove the design-selection limitation above.
+`MODEL_EVIDENCE.md` separates the measured improvement from the supporting EDA and the blend's mathematical properties.
