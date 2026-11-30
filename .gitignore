@@ -26,10 +26,6 @@ access_token
 *.log
 *.out
 
-# server_run heavy artifacts
-2_future_work_progress/server_run/artifacts/
-2_future_work_progress/server_run/*.pt
-2_future_work_progress/server_run/*.cbm
 1_midterm/results/derived/
 
 # local-only: Classroom files (PDF + zip) built by 1_midterm/submission/build_submission.sh
