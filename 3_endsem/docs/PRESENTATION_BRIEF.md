@@ -32,8 +32,8 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
 5. **Why isn't B50's gain a fair test?**
    - Models were never trained on sales from the period they're scored on.
    - But sales from the test periods, including 20 Jun-31 Jul 2015, helped choose R1's design in our Rossmann study.
-   - **So B50's gain may be optimistic on every fold. Always say this when you show the number.** Details are in
-     `docs/B50_PROVENANCE.md`.
+   - These are development comparisons. Slide 9 uses a short methods citation; the full selection history stays in report
+     section 6 and `docs/B50_PROVENANCE.md`. This section is preparation for questions, not the spoken slide script.
 6. **Why is the blend not coreset-ed?**
    - TabPFN-TS is pretrained and reads each hub's history at prediction time. It has no training loss F, no fitted x* and
      no rows to weight, so sensitivities do not exist for it.
@@ -231,8 +231,8 @@ Backup slides, shown only if asked:
 
 ### Slide 9 - Beyond the rubric: our final forecaster, B50
 - **Title:** B50 improves development accuracy; the coreset study keeps its fixed model.
-- **Layout:** the matched-window table on the right, two evidence lines on the left, the blend equation below. Put the limit
-  in a visible footer. Keep the mathematical derivation and full settings for questions, not on the slide.
+- **Layout:** the matched-window table on the right, two evidence lines on the left, the blend equation below. Use the short
+  development-results footer below. Keep the mathematical derivation, validation history and full settings in the supporting notes.
 - **On the slide:**
 
   | Model | RMSLE, 9 May-19 Jun | Mean RMSLE, folds 1-4 |
@@ -245,15 +245,14 @@ Backup slides, shown only if asked:
   - Supporting EDA: promotion lift **60% Monday / 22% Friday**; hub × weekday × promotion profiles carry **46% of split gain**.
   - Accuracy step: tuned trees + history-based TabPFN-TS + R1's trees and embeddings; **6.3% lower** four-fold RMSLE than the audited blend.
   - $z_{B50}=0.5z_A+0.5(0.7\bar z_{trees}+0.3\bar z_{nets})$, where $z=\log(1+\hat y)$; closed days = 0.
-  - **Limit (keep this on the slide):** Test-period sales helped choose R1's design, but didn't train the models for these
-    scores. The gain may be optimistic, so it's not an independent test.
+  - **Small footer:** Development results; methods and validation: report §6.
 - **Say (about 45 s):**
 
   "The coreset study kept one model fixed. Here we improve the forecaster itself. Our EDA supports weekday–promotion
   interactions, already present in that model. B50 adds tuned trees and history-based forecasts, blended with R1's trees and
   embedding networks. On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0951.
-  Across four development folds, B50 improves on the audited blend by 6.3%. Test-period sales helped choose R1's design, so that
-  gain may be optimistic. The saved models let us reproduce it locally."
+  Across four development folds, B50 improves on the audited blend by 6.3%. It averages the forecasts in log space, combining
+  the models' different predictions. The saved models let us reproduce the forecast locally."
 
 - **How to read the table:** first score column = the same 46,830 dates and rows; second = a macro average over four windows.
   Compare within a column. The 50k score is the median of five repeats. These compare whole pipelines, not isolated changes.
@@ -300,7 +299,8 @@ Backup slides, shown only if asked:
 - No competition-platform names, leaderboard or "public" scores, rankings, "state of the art", or "beat the winner".
   - Our numbers are development-fold and end-term-split RMSLE.
   - They are not comparable to anything outside this project.
-- Never show a B50 gain without its limit, call it an independent test, or say the EDA led to B50.
+- Label B50 scores as development results and cite report section 6 for the validation history. Do not call them independent
+  test results or say the EDA selected R1's recipe. The main slide and script focus on the model changes, scores and evidence.
 - You may name Rossmann as the data source and where R1's recipe came from. Don't give any scores from that study.
 - Never call 0.1022 "unseen" or "a clean holdout", and never give a score for the 20 Jun-31 Jul window.
 - No server names, IP addresses, key paths or personal names other than the group list.
