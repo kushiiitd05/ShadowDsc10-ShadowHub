@@ -1,7 +1,7 @@
 {
-  "sweetviz_comparison": "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/artifacts/eda/reports/sweetviz_last42_vs_test.html",
-  "sweetviz_target": "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/artifacts/eda/reports/sweetviz_train_target.html",
-  "ydata_comparison": "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/artifacts/eda/reports/ydata_last42_vs_test.html",
-  "ydata_metadata": "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/artifacts/eda/reports/ydata_hub_metadata.html",
-  "ydata_train": "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/artifacts/eda/reports/ydata_train_minimal.html"
+  "sweetviz_comparison": "artifacts/eda/reports/sweetviz_last42_vs_test.html",
+  "sweetviz_target": "artifacts/eda/reports/sweetviz_train_target.html",
+  "ydata_comparison": "artifacts/eda/reports/ydata_last42_vs_test.html",
+  "ydata_metadata": "artifacts/eda/reports/ydata_hub_metadata.html",
+  "ydata_train": "artifacts/eda/reports/ydata_train_minimal.html"
 }
