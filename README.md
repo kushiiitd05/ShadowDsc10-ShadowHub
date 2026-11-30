@@ -14,4 +14,8 @@ for 1,115 hubs from 2013 to 2015. The midterm report identifies its source as th
 **Before quoting a B50 result,** read [`3_endsem/docs/B50_PROVENANCE.md`](3_endsem/docs/B50_PROVENANCE.md). Sales from the test
 periods helped choose part of its design, so its gains may be optimistic.
 
+B50's saved-model rebuild is complete: its 12 R1 models reproduce the forecast locally, without retraining. This packages the
+chosen recipe; it does not establish a new accuracy result. For the final checks and the work still assigned to the team, see
+[`3_endsem/docs/FINAL_CHECKLIST.md`](3_endsem/docs/FINAL_CHECKLIST.md).
+
 The midterm report links to the `cse558-midterm-2026` branch. Don't rewrite or delete it.
