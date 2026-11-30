@@ -1,7 +1,10 @@
 # Research report: improving the 42-day hub-demand forecaster (concise)
 
 Every number below comes from `results/` or `docs/FREEZE_AUDIT.md`. All scores are RMSLE on our own time-ordered development
-folds. They are not comparable to any score outside this project, and the forecast window has no labels here.
+folds. They are not comparable to any score outside this project. The supplied files have no labels for the forecast window.
+
+**This report describes how we built the audited blend (frozen 26 Nov 2026).** The final forecaster, B50, adds a second model with
+extra limits. See `docs/B50_PROVENANCE.md`.
 
 ## 1. Problem, data, split, metric
 1,115 hubs, daily orders, 42 days ahead; rows = (origin, hub, day); 342 columns from history up to the origin. Rolling
@@ -37,7 +40,7 @@ within 0.001-0.002. Conclusion: the recipe is saturated on these inputs.
 ## 6. Risks and limits
 Selection bias (best of many on the same folds). Post-hoc context mix. Weight chosen on folds that include fold 4. Fold 4 is
 also the end-term test window. Fold 1 (winter) is 0.0027 worse than `hp17` alone. Fold 5 covers 935 hubs. Timings come from a
-shared server. The forecast window has no labels, so no real test score exists.
+shared server. The supplied files have no labels for the forecast window, and we report no score for it.
 
 ## 7. Recommendation and final retrain
 Freeze `hp17` (3 seeds, lr 0.025, 1000 rounds) + TabPFN-TS (equal log mix of 365- and 730-day contexts) at weight 0.2. This
