@@ -1,0 +1,22 @@
+{
+  "r1": {
+    "fold5_summer": true,
+    "ordinary_days": true,
+    "fold1_not_much_worse": true,
+    "folds_2_4_mean_gain": true,
+    "ordinary_mean_gain": 0.00506,
+    "ordinary_folds_improved": 4,
+    "mean_rmsle_folds_1_4": 0.104,
+    "PASS": true
+  },
+  "b50": {
+    "fold5_summer": true,
+    "ordinary_days": true,
+    "fold1_not_much_worse": true,
+    "folds_2_4_mean_gain": true,
+    "ordinary_mean_gain": 0.00527,
+    "ordinary_folds_improved": 5,
+    "mean_rmsle_folds_1_4": 0.10574,
+    "PASS": true
+  }
+}

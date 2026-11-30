@@ -1,7 +1,10 @@
 # Research report: improving the 42-day hub-demand forecaster (concise)
 
 Every number below comes from `results/` or `docs/FREEZE_AUDIT.md`. All scores are RMSLE on our own time-ordered development
-folds. They are not comparable to any score outside this project, and the forecast window has no labels here.
+folds. They are not comparable to any score outside this project. The supplied files have no labels for the forecast window.
+
+**This report describes how we built the audited blend (frozen 26 Nov 2026).** The final forecaster, B50, adds a second model with
+extra limits. See `docs/B50_PROVENANCE.md`.
 
 ## 1. Problem, data, split, metric
 1,115 hubs, daily orders, 42 days ahead; rows = (origin, hub, day); 342 columns from history up to the origin. Rolling
@@ -9,7 +12,7 @@ development folds start on 2 Jan, 13 Feb, 27 Mar and 8 May 2015 (46,830 rows eac
 season-matched to the forecast window (935 complete-block hubs in comparisons). Metric: RMSLE on all rows, plus RMSLE without
 open-but-zero rows.
 
-## 2. Starting point and final recipe
+## 2. Starting point and audited recipe
 | Recipe | Mean RMSLE folds 1-4 |
 |---|---|
 | Earlier 3-model blend, re-scored on corrected folds | 0.1250 |
@@ -17,7 +20,7 @@ open-but-zero rows.
 | `cs02`, lr 0.025, 1000 fixed rounds, 3 seeds (like-for-like baseline) | 0.1170 |
 | **`hp17` (3 seeds) + TabPFN-TS (365/730 mix) at 0.2 (frozen)** | **0.1129** |
 
-## 3. What worked, ranked by gain
+## 3. What worked in the audited recipe
 1. **Feature fraction 0.2 + bagging** (0.1312 -> 0.1190). Many correlated rolling columns: sampling 20% per tree decorrelates the trees.
 2. **Seed averaging in log space** (-0.0017). Variance reduction at no modelling cost.
 3. **TabPFN-TS member at weight 0.2** (+0.0019 on top of `cs02` with the 365-day input; the long-context mix adds about +0.0013 more). The errors differ from the trees' because the member reads each hub's recent level directly.
@@ -37,13 +40,18 @@ within 0.001-0.002. Conclusion: the recipe is saturated on these inputs.
 ## 6. Risks and limits
 Selection bias (best of many on the same folds). Post-hoc context mix. Weight chosen on folds that include fold 4. Fold 4 is
 also the end-term test window. Fold 1 (winter) is 0.0027 worse than `hp17` alone. Fold 5 covers 935 hubs. Timings come from a
-shared server. The forecast window has no labels, so no real test score exists.
+shared server. The supplied files have no labels for the forecast window, and we report no score for it.
 
-## 7. Recommendation and final retrain
+## 7. Historical freeze and final retrain
 Freeze `hp17` (3 seeds, lr 0.025, 1000 rounds) + TabPFN-TS (equal log mix of 365- and 730-day contexts) at weight 0.2. This
 was done on 26 Nov 2026 with `final_retrain.py` on the real path. Saved boosters, SHA-256 manifest, exact command, code
 hashes and hard checks are in `final/`. Fallbacks kept: `hp17` + TabPFN-TS 365 (rehearsal 1) and `cs02` (same setting).
 No further model search.
+
+The final forecaster now combines that audited blend with R1 as B50. On folds 1–4, mean RMSLE falls from 0.1129 to 0.1057
+(6.3%). Test-period sales helped choose R1's design, so this gain may be optimistic and is not an independent test. The saved
+R1 models reproduce the forecast locally; that rebuild is packaging, not another accuracy result.
+`docs/MODEL_EVIDENCE.md` explains the supporting EDA, the matched-window comparison and the blend's squared-error identity.
 
 ## 8. End-term connection
 The end-term x* is the `cs02` recipe (fixed before the improvement work finished). Its sensitivity coreset reaches 0.1070 at

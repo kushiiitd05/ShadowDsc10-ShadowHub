@@ -231,8 +231,11 @@ def fig_feature_groups() -> None:
 def fig_model_ladder() -> None:
     f = pd.read_csv(RES / "audit_fold_scores.csv")
     f = f[f["arm"] == "3seed"].sort_values("fold")
-    models = (("cs02_all", "cs02 baseline (x* recipe family)", GREY, "o", "-"), ("hp17_all", "hp17 alone (tuned)", SOFT, "s", "--"),
-              ("candidate_all", "hp17 + TabPFN-TS, w 0.2 (submitted)", ULTRA, "D", "-"))
+    b50 = pd.read_csv(RES / "b50_fold_scores.csv").query("rows == 'all_rows'")[["fold", "b50"]]
+    f = f.merge(b50, on="fold", how="left", validate="one_to_one")
+    models = (("cs02_all", "cs02 baseline (x* recipe family)", GREY, "o", "-"),
+              ("candidate_all", "audited blend (hp17 + TabPFN-TS)", SOFT, "s", "--"),
+              ("b50", "B50, final (gain may be optimistic)", ULTRA, "D", "-"))
     fig, axes = plt.subplots(1, 2, figsize=(5.2, 2.3), gridspec_kw={"width_ratios": [4, 1.3]})
     for col, lab, c, mk, ls in models:
         a = f[f["fold"] <= 4]
@@ -241,15 +244,15 @@ def fig_model_ladder() -> None:
         axes[1].plot([5], b[col], color=c, marker=mk, ls="none", markersize=5)
     axes[0].set_xticks([1, 2, 3, 4], ["fold 1\n2 Jan", "fold 2\n13 Feb", "fold 3\n27 Mar", "fold 4\n8 May\n= end-term test"])
     axes[1].set_xticks([5], ["fold 5\n19 Jun 2014\n(935 hubs)"])
-    axes[0].set_ylabel("development-fold RMSLE (3-seed avg)")
-    axes[0].set_title("Development folds, 42-day forecasts from each origin (no real test labels exist)", fontsize=7.2, loc="left")
+    axes[0].set_ylabel("development-fold RMSLE")
+    axes[0].set_title("Development folds, 42-day forecasts from each origin (not an independent test of B50)", fontsize=7.2, loc="left")
     axes[0].legend(loc="upper right", fontsize=6.3)
     save(fig, "fig_model_ladder")
 
 
 def fig_forecast_examples() -> None:
     raw = ROOT.parent / "1_midterm" / "data" / "raw"
-    sub = ROOT / "final" / "submission_final.csv"
+    sub = ROOT / "final_b50" / "submission_b50.csv"
     if not (raw / "orders_train.csv").exists() or not sub.exists():
         return
     hist = pd.read_csv(raw / "orders_train.csv", usecols=["HubID", "Date", "OrderVolume"], parse_dates=["Date"])
@@ -260,7 +263,7 @@ def fig_forecast_examples() -> None:
         h = hist[(hist["HubID"] == hub) & (hist["Date"] > start)]
         f = frame[frame["HubID"] == hub]
         ax.plot(h["Date"], h["OrderVolume"] / 1000, color=GREY, lw=0.9, label="history (actual)")
-        ax.plot(f["Date"], f["OrderVolume"] / 1000, color=ULTRA, lw=1.3, label="submitted forecast (no labels)")
+        ax.plot(f["Date"], f["OrderVolume"] / 1000, color=ULTRA, lw=1.3, label="B50 forecast")
         ax.set_ylabel(f"hub {hub}\n(k orders)", fontsize=6.5)
     axes[0].legend(loc="upper left", ncol=2, fontsize=6.3)
     axes[0].set_title("Last 90 days of history and the 42-day forecast (closed days are exactly 0)", fontsize=7.5, loc="left")
@@ -293,9 +296,9 @@ def fig_pipeline() -> None:
            ("Coreset\n5 rough models ->\nsensitivities s_i ->\nm rows, w = 1/(m p_i)", ULTRA),
            ("Plots 1-5, time\nm = 50k: 0.1070\n(uniform 0.1102)\n2.75x faster", ULTRA))
     bottom = (("Dev folds 1-5\ngate fixed in advance\n>= 0.0024, all seeds", GREY),
-              ("cs02 -> hp17 (tuned)\n+ TabPFN-TS 365/730\nweight 0.2 (log space)", INK),
-              ("Final retrain\nall 37 origins, 3 seeds\nfrozen: SHA-256,\n13 checks", INK),
-              ("Forecast CSV\n20 Jun - 31 Jul 2015\n46,830 rows\nno labels, no score", INK))
+              ("Audited blend:\nhp17 x 3 + 20%\nTabPFN-TS\nfrozen 26 Nov", INK),
+              ("B50 = half audited,\nhalf R1. Test-period\nsales helped choose\nR1's design", AMBER),
+              ("Forecast CSV\n20 Jun - 31 Jul 2015\n46,830 rows\nno score reported", INK))
     xs, w, gap = (0.33, 0.50, 0.67, 0.84), 0.145, 0.025
     for lane, y in ((top, 0.57), (bottom, 0.05)):
         for i, ((text, edge), x) in enumerate(zip(lane, xs)):
@@ -305,7 +308,7 @@ def fig_pipeline() -> None:
     _arrow(ax, 0.285, 0.60, 0.33, 0.72)
     _arrow(ax, 0.285, 0.42, 0.33, 0.22)
     ax.text(0.0, 0.25, "Leakage guards:\n- features stop at the origin\n- training-origin purge\n- cross-fitted hub encoding\n"
-            "- fixed rounds, no early\n  stopping on scored folds\n- test rows: scoring only", fontsize=5.5, color=GREY, va="top", linespacing=1.3)
+            "- fixed rounds, no early\n  stopping on scored folds\n- Track A test rows:\n  scoring only", fontsize=5.5, color=GREY, va="top", linespacing=1.3)
     save(fig, "fig_pipeline")
 
 

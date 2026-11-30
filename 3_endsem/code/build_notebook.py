@@ -1,9 +1,10 @@
-"""Write the two notebooks (then execute them with nbconvert; see README).
+"""Write the three notebooks (then execute them with nbconvert; see README).
 
     notebook/01_endterm_results.ipynb        every table and figure of report/main.pdf, the gate and the leakage check
-    notebook/02_run_frozen_forecaster.ipynb  load the frozen models and rebuild the submitted forecast file
+    notebook/02_run_frozen_forecaster.ipynb  load the audited blend's models and rebuild its forecast
+    notebook/03_run_b50_forecaster.ipynb     load R1's models and rebuild the final B50 forecast
 
-Both start with a setup cell that works inside the repository, on a fresh machine and on Colab (it clones the repository
+All start with a setup cell that works inside the repository, on a fresh machine and on Colab (it clones the repository
 with a sparse checkout when the files are not found).
 """
 from __future__ import annotations
@@ -44,23 +45,26 @@ sys.path[:0] = [str(ROOT / 'code'), str(ROOT / 'code' / 'model')]
 print('found the 3_endsem folder; running from it')""")
 
 
-READING_GUIDE = """**Two tracks, three model names.**
+READING_GUIDE = """**Two tracks and four models.**
 * **Track A, the course rubric:** $x^*$ = LightGBM recipe `cs02` (63 leaves, feature fraction 0.2, row bagging) on one fixed
   time split; ridge is the second model; every uniform, hub-stratified and coreset summary is fitted with the same settings.
-* **Track B, the forecaster we submit:** `hp17` (the same LightGBM, tuned) x 3 seeds, blended 0.8 / 0.2 in log space with
-  TabPFN-TS (365- and 730-day contexts, 0.10 each). Its forecast window (from 20 Jun 2015) has no labels, so it has
-  development-fold scores only.
+* **Track B, the forecaster we submit:** B50, an equal log-space blend of the audited blend and R1. The audited blend is
+  `hp17` (the same LightGBM, tuned) x 3 seeds, blended 0.8 / 0.2 with TabPFN-TS (365- and 730-day contexts, 0.10 each). R1
+  combines boosted trees and neural networks, using a recipe from our study of the public Rossmann data. Test-period sales
+  helped choose R1's design, so B50's gains may be optimistic (`docs/B50_PROVENANCE.md`). We report development scores only.
 * **Why Track B is not coreset-ed:** TabPFN-TS is pretrained and reads each hub's history at prediction time; it has no training
   loss and no rows to weight, so sensitivities are not defined for it. The rubric also needs the same model refitted for
   5 repeats x 7 sizes x 3 methods."""
 
 results_cells = [
-    md("""# CSE558 End-term, group DSC 10 (1 of 2): coresets for 42-day hub demand, and the frozen forecaster
+    md("""# CSE558 End-term, group DSC 10 (1 of 3): coresets for 42-day hub demand, and the forecaster
 
 This notebook rebuilds every number, table and figure of `report/main.pdf` from the files in this folder. It fits no model:
 the heavy runs (37 origin tables, 260 end-term fits, TabPFN-TS on a GPU, the final retrain) were done on a server and their
 outputs are saved in `results/`, `artifacts/` and `final/`. It runs in under a minute on a laptop or on Colab.
-Notebook 2 (`02_run_frozen_forecaster.ipynb`) re-runs the frozen models themselves.
+Notebook 2 re-runs the audited blend. Notebook 3 (`03_run_b50_forecaster.ipynb`) rebuilds the final forecast, B50.
+The B50 rebuild saves reproducible models; it does not establish another accuracy gain. `docs/MODEL_EVIDENCE.md` explains
+the measured improvement and supporting EDA; `docs/FINAL_CHECKLIST.md` lists the remaining team tasks.
 
 """ + READING_GUIDE + """
 
@@ -73,7 +77,8 @@ Notebook 2 (`02_run_frozen_forecaster.ipynb`) re-runs the frozen models themselv
 6. Leakage check: every decision re-taken without fold 4
 7. Track B: searches, finalists and the experiment ledger
 8. Freeze audit: the gate recomputed from saved out-of-fold predictions
-9. The frozen artifact: hashes and hard checks"""),
+9. B50: development scores and their limitation
+10. The audited blend: hashes and hard checks"""),
     setup_cell(("pandas", "matplotlib")),
     code("""import json
 import numpy as np, pandas as pd
@@ -171,7 +176,16 @@ display(Image(FIG / 'fig_gate_gains.png'))
 display(Image(FIG / 'fig_model_ladder.png'))"""),
     code("""mix = fa.context_mix_check(panel)
 print(json.dumps(mix, indent=1))"""),
-    md("## 9. The frozen artifact"),
+    md("""## 9. B50: development scores recomputed from saved forecasts
+`code/b50_audit.py` checks the audited blend against the hp17 and TabPFN-TS files. It then recomputes the B50 scores and rules.
+**Test-period sales helped choose R1's design, so these gains may be optimistic.** This isn't an independent test."""),
+    code("""import b50_audit
+b50_table = b50_audit.score_table(b50_audit.load())
+display(b50_table.round(4))
+first4 = b50_table[(b50_table.rows == 'all_rows') & (b50_table.fold <= 4)]
+print('mean RMSLE on folds 1-4:', first4[['audited', 'r1', 'b50']].mean().round(4).to_dict())
+print(json.dumps(b50_audit.checks(b50_table)['b50'], indent=1))"""),
+    md("## 10. The audited blend's frozen files"),
     code("""man = json.loads((FIN / 'final_manifest.json').read_text())
 run = man['_run']
 print('recipe', run['recipe'], run['config']['variant'], '| blend weight', run['blend_weight'], run['blend']['external']['space'])
@@ -183,15 +197,15 @@ print('forecast file sha256', run['submission_sha256'])
 print(json.dumps(json.loads((FIN / 'freeze_checks.json').read_text()), indent=1))"""),
     md("""**Limits kept with the result:** `hp17` was the best of 19 configs and its gain shrank on fresh seeds; the context mix was
 defined after seeing 365 and 730; the weight 0.2 sits in a flat curve; fold 4 is also the end-term test window (no decision changes
-without it, section 6); folds 1, 4 and 5 are diagnostics, not untouched test sets; the real forecast window has no labels in this
-project, so no real test score exists."""),
+without it, section 6); folds 1, 4 and 5 are diagnostics, not untouched test sets; the supplied files have no labels for
+the forecast window, and we report no score for it. B50 has a further limit (section 9)."""),
 ]
 
 frozen_cells = [
-    md("""# CSE558 End-term, group DSC 10 (2 of 2): run the frozen forecaster
+    md("""# CSE558 End-term, group DSC 10 (2 of 3): run the audited blend
 
-Loads the three frozen LightGBM boosters and their exact input matrix, adds the TabPFN-TS forecast, and rebuilds the submitted
-forecast file. No training, no server, no feature pipeline: about 10 seconds on a laptop or on Colab.
+The audited blend (frozen 26 Nov) is half of B50, our final forecaster. Notebook 3 rebuilds B50. This notebook loads the three
+audited LightGBM boosters and their exact input matrix, adds the TabPFN-TS forecast, and rebuilds the audited forecast. No training, no server, no feature pipeline: about 10 seconds on a laptop or on Colab.
 
 **Formula** (log1p space, closed hub-days exactly 0):
 $$\\hat y = \\exp\\Big(0.8\\cdot\\tfrac13\\textstyle\\sum_{s}\\log(1+\\hat y^{\\,\\mathrm{hp17}}_s) + 0.2\\cdot\\log(1+\\hat y^{\\,\\mathrm{TabPFN\\text{-}TS\\,mix}})\\Big)-1$$
@@ -215,7 +229,7 @@ print('input matrix', x_open.shape, '(Id + feature columns); first columns:', li
 for s, p in seeds.items():
     saved = np.load(ROOT / 'final' / f'test_pred_lightgbm_s{s}.npy')
     print(f'seed {s}: max |log1p difference| vs the saved forecast = {np.max(np.abs(np.log1p(p) - np.log1p(saved))):.1e}')"""),
-    md("## 2. The blend reproduces the submitted file"),
+    md("## 2. The blend reproduces the audited forecast"),
     code("""frozen = pd.read_csv(ROOT / 'final' / 'submission_final.csv')
 same_ids = bool((table.Id.values == frozen.Id.values).all())
 diff = float(np.max(np.abs(np.log1p(table.OrderVolume) - np.log1p(frozen.OrderVolume))))
@@ -236,11 +250,62 @@ for ax, hub in zip(axes, (1, 262, 817)):
     ax.set_ylabel(f'hub {hub}')
 axes[0].legend(loc='upper left'); axes[-1].set_xlabel('date')
 plt.tight_layout(); plt.show()"""),
-    md("""Closed days are exactly 0 in the forecast. The forecast window has no labels in this project, so there is no score for it:
-the model's quality is measured on the development folds (notebook 1, section 8)."""),
+    md("""Closed days are exactly 0 in the forecast. The supplied files have no labels for this window, and we report no score for it. The audited
+blend's development scores are in notebook 1, section 8."""),
 ]
 
-for name, cells in (("01_endterm_results.ipynb", results_cells), ("02_run_frozen_forecaster.ipynb", frozen_cells)):
+b50_cells = [
+    md("""# CSE558 End-term, group DSC 10 (3 of 3): rebuild the final forecast, B50
+
+$$\\hat y = \\exp\\big(0.5\\,\\log(1+\\hat y^{\\,\\mathrm{audited}}) + 0.5\\,\\log(1+\\hat y^{\\,\\mathrm{R1}})\\big) - 1, \\qquad \\text{closed hub-days} = 0$$
+
+* **Audited blend:** three `hp17` LightGBM models and 20% TabPFN-TS, frozen on 26 Nov (notebook 2 rebuilds it).
+* **R1:** six LightGBM models (70%) and six embedding networks (30%), averaged in log space. The recipe comes from our study of
+  the public Rossmann data, the source of this dataset. We retrained it on the supplied files.
+
+**Limit:** sales from the test periods, including this forecast window, helped choose R1's design. They weren't used to train
+the models for the development scores we report, but those gains may be optimistic. See `docs/B50_PROVENANCE.md`.
+
+This notebook trains nothing and doesn't need PyTorch. The networks run in NumPy from their saved weights.
+
+**Why the rebuild:** save all 12 R1 models so the selected forecast can be reproduced locally. It closely matches the earlier
+B50 predictions; it adds no accuracy result and does not remove the design-selection limitation. See `docs/MODEL_EVIDENCE.md`
+for the supporting EDA, comparisons on matching dates and the blend mathematics."""),
+    setup_cell(("pandas", "lightgbm", "matplotlib")),
+    md("## 1. Each saved R1 model reproduces its forecast, and the blend reproduces the final file"),
+    code("""import numpy as np, pandas as pd
+import predict_b50 as pb
+table, worst = pb.b50_forecast(ROOT)
+saved = pd.read_csv(ROOT / 'final_b50' / 'submission_b50.csv')
+diff = float(np.abs(np.log1p(table.OrderVolume) - np.log1p(saved.OrderVolume)).max())
+print(f'12 R1 models: largest log difference from their saved forecasts = {worst:.1e}')
+print('rows', len(table), '| same Id order:', table.Id.equals(saved.Id), f'| largest log difference from the final file = {diff:.1e}')
+assert table.Id.equals(saved.Id) and max(diff, worst) < pb.TOLERANCE
+table.head()"""),
+    md("## 2. How B50 compares with the audited blend"),
+    code("""audited = pd.read_csv(ROOT / 'final' / 'submission_final.csv')
+is_open = table.OrderVolume > 0
+change = np.log1p(table.OrderVolume[is_open]) - np.log1p(audited.OrderVolume[is_open])
+print(f'open rows {int(is_open.sum())} | mean log change {change.mean():+.4f} | RMS log change {np.sqrt((change ** 2).mean()):.4f}')"""),
+    md("These numbers show how much the forecast changes, not how accurate it is. We report no score for this window."),
+    md("## 3. Three hubs: the last 120 days of history and the 42 forecast days"),
+    code("""import matplotlib.pyplot as plt
+raw = ROOT.parent / '1_midterm' / 'data' / 'raw'
+hist = pd.read_csv(raw / 'orders_train.csv', usecols=['HubID', 'Date', 'OrderVolume'], parse_dates=['Date'])
+frame = pd.read_csv(raw / 'orders_test.csv', usecols=['Id', 'HubID', 'Date'], parse_dates=['Date']).merge(table, on='Id')
+fig, axes = plt.subplots(3, 1, figsize=(9, 6), sharex=True)
+for ax, hub in zip(axes, (1, 262, 817)):
+    h = hist[(hist.HubID == hub) & (hist.Date > hist.Date.max() - pd.Timedelta(days=120))]
+    f = frame[frame.HubID == hub]
+    ax.plot(h.Date, h.OrderVolume, color='0.45', lw=1, label='history (actual)')
+    ax.plot(f.Date, f.OrderVolume, color='#1B36C4', lw=1.4, label='B50 forecast')
+    ax.set_ylabel(f'hub {hub}')
+axes[0].legend(loc='upper left'); axes[-1].set_xlabel('date')
+plt.tight_layout(); plt.show()"""),
+]
+
+for name, cells in (("01_endterm_results.ipynb", results_cells), ("02_run_frozen_forecaster.ipynb", frozen_cells),
+                    ("03_run_b50_forecaster.ipynb", b50_cells)):
     nb = nbf.v4.new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
     out = ROOT / "notebook" / name
     out.parent.mkdir(exist_ok=True)

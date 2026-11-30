@@ -1,46 +1,41 @@
 # Which file says what
 
-## Start here
-| File | Says |
+## `3_endsem/` (end-term submission, start here)
+| Path | What it's for |
 |---|---|
-| `README.md` | Repo map |
-| `2_future_work_progress/server_run/STATUS.md` | Current state, what is done and what is open |
-| `2_future_work_progress/server_run/MAX_PLAN_PROMPT.md` | Prompt for the server (Max-plan) session |
-| `2_future_work_progress/server_run/RESEARCH_PROTOCOL.md` | Full-marks plan: rubric matrix, research agenda, writing guide, review loop |
-| `2_future_work_progress/server_run/REVIEW_REQUEST_TEMPLATE.md` | Hand-over form for review |
+| `README.md` | The models, main results, limits and folder map |
+| `report/main.pdf` | End-term report |
+| `docs/B50_PROVENANCE.md` | How the final forecaster (B50) was built, and why its gains may be optimistic |
+| `docs/PRESENTATION_BRIEF.md` | Nine-slide plan, script and question sheet |
+| `docs/MODEL_EVIDENCE.md` | What changed from the coreset model to B50, with supporting EDA, matched comparisons and blend mathematics |
+| `docs/FINAL_CHECKLIST.md` | Packaging checks, remaining team tasks and a message to share with teammates |
+| `docs/TEAM_HANDOVER.md` | What's done, what changed and what's left |
+| `docs/FREEZE_AUDIT.md` | Audit of the audited blend, which is half of B50 |
+| `docs/REPRODUCIBILITY.md` | How to rebuild the results |
+| `docs/RESEARCH_REPORT.md` | How we built the audited blend |
+| `notebook/01_endterm_results.ipynb` | Rebuilds the tables and figures, and recalculates the B50 scores |
+| `notebook/02_run_frozen_forecaster.ipynb` | Rebuilds the audited blend's forecast |
+| `notebook/03_run_b50_forecaster.ipynb` | Rebuilds the final B50 forecast |
+| `final_b50/` | Final B50 forecast, R1's 12 models and their inputs |
+| `final/` | The audited blend's models and forecast |
+| `results/`, `artifacts/`, `figures/` | Scores, saved forecasts and charts |
 
-## `1_midterm/` (the submission)
-| Path | Says |
+## `1_midterm/` (midterm submission)
+| Path | What it's for |
 |---|---|
-| `README.md` | How to reproduce, file hashes, the full data-cleaning ledger, flagged rows |
-| `report/main.tex`, `main.pdf` | The report (official template) |
-| `analysis/` | Code: verify, prepare, tests T1–T4, descriptives, figures, validation, number audit |
-| `tests/` | Unit tests |
-| `results/`, `figures/` | Every table and figure behind the report |
+| `README.md` | How to reproduce the work, file hashes, data cleaning and flagged rows |
+| `report/main.tex`, `main.pdf` | Midterm report |
+| `analysis/`, `tests/` | Analysis code and unit tests |
+| `results/`, `figures/` | Tables and charts for the report |
 | `data/raw/` | The four raw files |
-| `docs/analysis_plan_r1.md` | Analysis choices fixed before the tests ran |
+| `docs/analysis_plan_r1.md` | Analysis choices made before running the tests |
 | `docs/member_contributions.csv` | Contribution notes |
-| `reference/` | Course guidelines and the LaTeX template |
+| `reference/` | Course guidelines and LaTeX template |
 
-## `3_endsem/` (the end-term submission)
-| Path | Says |
+## `2_future_work_progress/` (earlier work)
+| Path | What it's for |
 |---|---|
-| `README.md` | Deliverables, headline numbers, frozen protocol, folder map |
-| `report/main.pdf` | The end-term report |
-| `notebook/01_endterm_results.ipynb` | Executed notebook that rebuilds every table and figure, the gate and the leakage check |
-| `notebook/02_run_frozen_forecaster.ipynb` | Executed notebook that loads the frozen models and rebuilds the submitted file |
-| `docs/PRESENTATION_BRIEF.md` | 9-slide plan with the reasoning and a question sheet |
-| `docs/TEAM_HANDOVER.md` | What is done, what is left, who did what |
-| `docs/FREEZE_AUDIT.md` | Freeze audit and GO decision for the forecaster |
-| `final/` | Frozen models, forecast file, manifest with SHA-256 |
+| `kaggle_modelling/README.md`, `JOURNEY.md`, `SUMMARY.md` | Guide, history and summary of the earlier models |
+| `midterm_v0_archive/` | First version of the midterm report and its scripts |
 
-## `2_future_work_progress/`
-| Path | Says |
-|---|---|
-| `kaggle_modelling/README.md`, `JOURNEY.md`, `SUMMARY.md` | Earlier modelling work: tour, history, short write-up |
-| `improvement_plan/IMPROVEMENT_PLAN.md` | Model audit and phased plan |
-| `midterm_v0_archive/` | First report version and its scripts |
-| `server_run/MASTER_PROMPT_CSE558_Midterm.md` | Full statistical spec for the midterm |
-| `server_run/history/` | Earlier gap analysis, status and review request |
-
-Paths inside `kaggle_modelling/` docs and `IMPROVEMENT_PLAN.md` such as `src/…` are relative to `kaggle_modelling/`.
+Paths such as `src/...` in the `kaggle_modelling/` docs start from that folder.

@@ -1,18 +1,18 @@
 Traceback (most recent call last):
   File "<frozen runpy>", line 198, in _run_module_as_main
   File "<frozen runpy>", line 88, in _run_code
-  File "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/src/model_pipeline.py", line 331, in <module>
+  File "src/model_pipeline.py", line 331, in <module>
     raise SystemExit(main())
                      ^^^^^^
-  File "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/src/model_pipeline.py", line 326, in main
+  File "src/model_pipeline.py", line 326, in main
     walk_forward_models(paths, args.feature_group, backends=backends, folds_to_run=folds_to_run)
-  File "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/src/model_pipeline.py", line 255, in walk_forward_models
+  File "src/model_pipeline.py", line 255, in walk_forward_models
     train = load_origin_training(paths, validation_origin, columns)
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/src/model_pipeline.py", line 74, in load_origin_training
+  File "src/model_pipeline.py", line 74, in load_origin_training
     frames = [pd.read_parquet(paths.root / path, columns=required) for path in eligible["path"]]
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/bournesmartasfuck_kush/Desktop/Kaggle_comp_clebal/src/model_pipeline.py", line 74, in <listcomp>
+  File "src/model_pipeline.py", line 74, in <listcomp>
     frames = [pd.read_parquet(paths.root / path, columns=required) for path in eligible["path"]]
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/opt/anaconda3/envs/eda311/lib/python3.11/site-packages/pandas/io/parquet.py", line 669, in read_parquet
