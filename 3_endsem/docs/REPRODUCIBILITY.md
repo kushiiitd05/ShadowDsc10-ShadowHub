@@ -2,6 +2,10 @@
 
 Four levels, from cheapest to full.
 
+**What rebuilding B50 means.** The packaging run saved R1's 12 trained models and their inputs. Inference now reproduces the
+chosen forecast locally. It retains the recipe and does not add an accuracy result or remove the design-selection limit in
+`docs/B50_PROVENANCE.md`. The supporting evidence and blend mathematics are in `docs/MODEL_EVIDENCE.md`.
+
 ## Level 0: anywhere, including Colab (no setup)
 Open `notebook/01_endterm_results.ipynb`, `notebook/02_run_frozen_forecaster.ipynb` or
 `notebook/03_run_b50_forecaster.ipynb` (on Colab: File > Open notebook >
@@ -17,7 +21,7 @@ Needs Python 3.11 or newer (`pip install -r requirements.txt`).
 
 ```bash
 cd 3_endsem
-python code/model/predict_frozen.py  # frozen boosters + input matrix + TabPFN-TS -> the submitted file, checked exactly
+python code/model/predict_frozen.py  # frozen boosters + input matrix + TabPFN-TS -> the audited half of B50, checked exactly
 python code/model/predict_b50.py     # 12 R1 models + the audited blend -> the final B50 file, checked
 python code/b50_audit.py             # B50 development scores and rules -> results/b50_*
 python code/freeze_audit.py          # gate, context mix and rehearsal checks -> results/audit_*.csv, audit_summary.json
@@ -50,8 +54,8 @@ were recomputed on this machine from the saved file.
 - That script refused to save unless every booster reproduced its saved forecast from the file with a difference of 0.0.
 
 ## Level 3: rerun the experiments (server, about 1-2 hours of CPU plus a GPU for TabPFN-TS)
-The code in `code/` is byte-identical to the code that produced the outputs (SHA-256 in `final/FREEZE_COMMAND.txt` and
-`MANIFEST.sha256`).
+The frozen training recipes are retained from the runs that produced the outputs (SHA-256 in `final/FREEZE_COMMAND.txt`
+and `MANIFEST.sha256`). Documentation and notebook-generation text may be updated without changing those recipes.
 1. **Feature tables.** `code/src/eda_pipeline.py` and `code/src/model_pipeline.py` build the 37 training origins, the
    development folds and the forecast frame from the raw files. Origin hashes are in `training_origin_manifest.csv`, which
    `final_retrain.py` checks.
@@ -87,6 +91,6 @@ exactly (Level 0 and Level 1). For bit-identical refits, add `deterministic=True
 ```bash
 grep -rniE "state of the art|leaderboard|public score|rank(ed|ing)" report README.md docs notebook
 ```
-The scan should return only this block and the "do not say" lists in `docs/PRESENTATION_BRIEF.md` and
-`docs/TEAM_HANDOVER.md`. Files under `code/` that ran on the server are kept byte-identical to the code that ran, so their
-hashes still match the run records.
+Review every hit: the prohibition lists and audit descriptions can mention excluded claims, but no project result should
+make one. The report's wording-audit row also describes these exclusions. Files under `code/` that ran on the server retain
+their recorded implementations; notebook-generation text is maintained separately.
