@@ -7,6 +7,8 @@
 | `report/main.pdf` | End-term report |
 | `docs/B50_PROVENANCE.md` | How the final forecaster (B50) was built, and why its gains may be optimistic |
 | `docs/PRESENTATION_BRIEF.md` | Nine-slide plan, script and question sheet |
+| `docs/MODEL_EVIDENCE.md` | What changed from the coreset model to B50, with supporting EDA, matched comparisons and blend mathematics |
+| `docs/FINAL_CHECKLIST.md` | Packaging checks, remaining team tasks and a message to share with teammates |
 | `docs/TEAM_HANDOVER.md` | What's done, what changed and what's left |
 | `docs/FREEZE_AUDIT.md` | Audit of the audited blend, which is half of B50 |
 | `docs/REPRODUCIBILITY.md` | How to rebuild the results |
