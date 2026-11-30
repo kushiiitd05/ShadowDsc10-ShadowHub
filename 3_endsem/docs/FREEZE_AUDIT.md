@@ -25,7 +25,7 @@ Script: `code/freeze_audit.py` (output `results/audit_summary.json`, `results/au
 | 4 | 365/730 mix | **PASS** | Rebuilt in log1p space from the two files: max abs log difference **0.0** against the pre-averaged file on 187,320 development rows (folds 1-4) and 46,830 forecast rows. Ids identical and in the same order in the 365, 730 and mix files. SHA-256: mix `6d5eb125...cab3` = the hash in the rehearsal-2 manifest; 365 `3c2f6c40...058e` and 730 `460f2225...b29fb6` equal their own manifests. Both contexts: forecast origin and history end 2015-06-19. |
 | 5 | Implementation of `hp17` and bagging | **PASS** | All three saved boosters print `feature_fraction 0.15`, `bagging_fraction 0.85`, `bagging_freq 1`, `num_leaves 255`, `min_data_in_leaf 160`, `lambda_l2 24.1`, `learning_rate 0.025`, `num_iterations 1000`, with 1000 trees each. |
 | 6 | Production-path retrain | **CONDITION** | Real path, own folder, nothing overwritten; all 13 sanity checks and all local hard checks pass (section 4). Condition: a second run of the identical recipe is **not bit-identical** (forecast RMS log difference 0.0017, max 0.0097, correlation 0.99999); the frozen artifact is the saved files, not a re-run. |
-| 7 | Wording | **PASS** | The report, README and notebook contain no "state of the art" claim, no outside score, ranking or platform name, and call folds 1, 4 and 5 confirmation diagnostics. They state that the forecast window has no labels in this project and no real test score exists. (Scan command in `docs/REPRODUCIBILITY.md`.) |
+| 7 | Wording | **PASS** | The report, README and notebook contain no "state of the art" claim, no outside score, ranking or platform name, and call folds 1, 4 and 5 confirmation diagnostics. They state that the supplied files have no labels for the forecast window and that we report no score for it. (Scan command in `docs/REPRODUCIBILITY.md`.) |
 
 ## 2. Recalculated gate table (gain = like-for-like `cs02` minus candidate; positive = better)
 
@@ -61,7 +61,7 @@ Gate verdicts: **candidate PASSES** every condition; fallback `hp17` + TabPFN 36
 - TabPFN-TS was configured on a fold-4, 100-hub smoke run (a small leak of fold 4 into the configuration).
 - Fold 4 shaped earlier recipe choices and is also the end-term test window. Fold 5 covers a different population (935 of 1,115 hubs, 9 open-zero rows).
 - Experiments that fed the choice: 20 random-search configs, 8 neighbours, 80 Optuna trials, three TabPFN-TS context lengths (+ mixes), a weight grid, one post-hoc mix, and about 40 ideas in `results/experiment_ledger.md`.
-- **Folds 1, 4 and 5 are confirmation diagnostics, not untouched test sets. There are no labels for the real forecast window in this project; no real test score exists or is reported.**
+- **Folds 1, 4 and 5 are confirmation diagnostics, not untouched test sets. The supplied files have no labels for the forecast window, and this project reports no score for it.**
 - Fold 1 (winter, year-end): the candidate is better than `cs02` (+0.0031) but 0.0027 worse than `hp17` alone. The forecast window is summer, has no regional holidays, and fold 5 (season-matched) improves on every seed. That is why we accept this. Whether TabPFN-TS generally hurts winter and year-end is only partly supported: the 365-day input loses on fold 1, the 730-day and mixed inputs do not.
 
 ## 4. Production-path retrain and final checks
@@ -137,3 +137,14 @@ presentation, source-backed comparisons and the exclusive timing run.
    session/conversion columns are 2.5%.
 
 The decision in section 6 is unchanged: **GO**, with the same single condition.
+
+## 8. After the freeze: B50 (30 Nov 2026)
+**This audit covers the audited blend in `final/`, which hasn't changed. It doesn't cover R1, the other half of B50.**
+1. **Decision.** B50 is the chosen final forecaster. B50 is the equal log-space blend of the audited blend and R1.
+   This replaces "no further model search" in section 6, but the GO decision still covers only the audited blend.
+2. **Scores.** `code/b50_audit.py` recomputes B50's scores from saved forecasts. Mean RMSLE on folds 1-4 falls from 0.1129 to
+   0.1057. All four B50 rules pass (`results/b50_checks.json`).
+3. **Selection leakage: FOUND AND DISCLOSED.** Sales from the forecast window and the development folds helped choose R1's
+   design. B50's gain may be optimistic and isn't an independent test. See `docs/B50_PROVENANCE.md`.
+4. **Saved models.** The retrained R1 gives the same B50 forecast (RMS log difference 1.3e-08). The 12 saved models rebuild
+   their own forecasts to within 1e-06 in log space.
