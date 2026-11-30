@@ -23,12 +23,12 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
    - The **end-term test set** is 9 May-19 Jun 2015 (46,830 rows). It is labelled, and every rubric score comes from it.
    - The **submission window** is 20 Jun-31 Jul 2015. The supplied files have no labels for it, and we report no score.
    - Never present a score for the submission window, and never compare with any outside score.
-4. **Was it cheating that the end-term test window is also development fold 4?**
-   - No test label entered any fit, sampling probability, column choice, number of rounds or ridge lambda.
-   - Fold-4 *scores* were part of earlier recipe decisions. So we re-took every decision with fold 4 removed
+4. **Why is the end-term test window also development fold 4?**
+   - For Track A and the audited blend, no test label entered a fit, sampling probability, column choice, number of rounds or ridge lambda.
+   - Fold-4 *scores* were part of earlier recipe decisions. So we re-took those decisions with fold 4 removed
      (`code/leakage_check.py`, `results/leakage_check_without_fold4.csv`), and **none changes**.
    - We still call 0.1022 a development-fold result, not an untouched holdout.
-   - The coreset-vs-uniform comparison is unaffected either way, because both use the identical model.
+   - The coreset-vs-uniform comparison uses an identical model for both methods. This check does not cover R1's design history.
 5. **Why isn't B50's gain a fair test?**
    - Models were never trained on sales from the period they're scored on.
    - But sales from the test periods, including 20 Jun-31 Jul 2015, helped choose R1's design in our Rossmann study.
@@ -43,9 +43,12 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
      clean x\*. The coresets stay on `cs02` and ridge.
 7. **Is the notebook needed?** The rubric asks for slides and plots, so the notebooks are supporting material.
    - `notebook/01_endterm_results.ipynb` rebuilds every table and figure.
-   - `notebook/02_run_frozen_forecaster.ipynb` loads the frozen models and rebuilds the submitted file exactly, in about 10 s.
+   - `notebook/02_run_frozen_forecaster.ipynb` loads the frozen models and rebuilds the audited half of B50 exactly, in about 10 s.
    - `notebook/03_run_b50_forecaster.ipynb` rebuilds the final B50 forecast, without PyTorch.
    - All three clone the repository themselves on Colab or a fresh machine.
+8. **Why rebuild B50?** To save all 12 R1 models so readers can reproduce the forecast locally. The rebuild retained the
+   selected recipe; it adds no accuracy result and does not remove the design-selection limitation. See
+   `docs/MODEL_EVIDENCE.md` for the mathematics and evidence behind slide 9.
 
 ## 1. Flow and timing (420 s)
 
@@ -59,7 +62,7 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
 | 6 | Coreset 2/3 | Plots 3-5: the coreset model stays closer to x\* | 50 s |
 | 7 | Coreset 3/3 | Ridge checks the theory; where sampling does not help | 35 s |
 | 8 | Conclusion | Use m = 50,000 rows: +0.0048 RMSLE, 59.7 s to 21.6 s, 0.0032 better than uniform | 45 s |
-| 9 | Beyond the rubric | Our final forecaster, B50: 0.1129 to 0.1057 on development folds, with one important limit | 45 s |
+| 9 | Beyond the rubric | B50 improves development accuracy; the coreset study keeps its fixed model | 45 s |
 
 **Where slide 9 goes.** It goes after the conclusion.
 - Slides 1-8 follow the rubric order exactly, with the conclusion as the last rubric slide.
@@ -227,29 +230,39 @@ Backup slides, shown only if asked:
 - **Source:** report section 10.
 
 ### Slide 9 - Beyond the rubric: our final forecaster, B50
-- **Title:** Our final forecaster, B50: 0.1129 to 0.1057 on development folds, with one important limit.
-- **Visual:**
-  - Left: `figures/fig_model_ladder.png`.
-  - Right: the steps table below.
-  - Optional: `figures/fig_forecast_examples.png` (small).
+- **Title:** B50 improves development accuracy; the coreset study keeps its fixed model.
+- **Layout:** the matched-window table on the right, two evidence lines on the left, the blend equation below. Put the limit
+  in a visible footer. Keep the mathematical derivation and full settings for questions, not on the slide.
 - **On the slide:**
 
-  | Step | Mean RMSLE, folds 1-4 | Why (one line) |
+  | Model | RMSLE, 9 May-19 Jun | Mean RMSLE, folds 1-4 |
   |---|---|---|
-  | Earlier three-model blend | 0.1250 | Where we started |
-  | Audited blend: `hp17` x 3 + 20% TabPFN-TS | 0.1129 | It passed a gate fixed in advance, also with fold 4 removed |
-  | **B50: 50% audited blend + 50% R1** | **0.1057** | R1's errors differ somewhat from the audited blend's. B50 improved on ordinary days in all five folds |
+  | Track A, full `cs02` | 0.1022 | — |
+  | Track A, 50k coreset | 0.1070 | — |
+  | Audited blend | 0.0999 | 0.1129 |
+  | **B50** | **0.0951** | **0.1057** |
 
-  - $\hat y=\exp(0.5\log(1+\hat y^{audited})+0.5\log(1+\hat y^{R1}))-1$; closed days = 0.
+  - Supporting EDA: promotion lift **60% Monday / 22% Friday**; hub × weekday × promotion profiles carry **46% of split gain**.
+  - Accuracy step: tuned trees + history-based TabPFN-TS + R1's trees and embeddings; **6.3% lower** four-fold RMSLE than the audited blend.
+  - $z_{B50}=0.5z_A+0.5(0.7\bar z_{trees}+0.3\bar z_{nets})$, where $z=\log(1+\hat y)$; closed days = 0.
   - **Limit (keep this on the slide):** Test-period sales helped choose R1's design, but didn't train the models for these
     scores. The gain may be optimistic, so it's not an independent test.
-- **Say:**
-  - "After the coreset work, we improved the forecaster we submit."
-  - "First we built an audited blend of three tuned LightGBM models and 20% TabPFN-TS. It gained 0.0045 over our LightGBM baseline on folds 2 to 4 and passed our gate, even without fold 4."
-  - "Our final model, B50, is half that blend and half R1. R1 combines boosted trees and neural networks. Its recipe comes from our own study of the public Rossmann data, where this dataset comes from, and we retrained it on our project files."
-  - "Mean RMSLE on folds 1 to 4 fell from 0.1129 to 0.1057, about 6.3%."
-  - "There's one limit. Sales from the test periods helped choose R1's design. They didn't train the models for these scores, but the gain may look better than it really is."
-  - "Notebook 3 rebuilds the final forecast from our saved models."
+- **Say (about 45 s):**
+
+  "The coreset study kept one model fixed. Here we improve the forecaster itself. Our EDA supports weekday–promotion
+  interactions, already present in that model. B50 adds tuned trees and history-based forecasts, blended with R1's trees and
+  embedding networks. On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0951.
+  Across four development folds, B50 improves on the audited blend by 6.3%. Test-period sales helped choose R1's design, so that
+  gain may be optimistic. The saved models let us reproduce it locally."
+
+- **How to read the table:** first score column = the same 46,830 dates and rows; second = a macro average over four windows.
+  Compare within a column. The 50k score is the median of five repeats. These compare whole pipelines, not isolated changes.
+- **If asked why the blend helps:** with log forecasts $a,r$ and target $z$,
+  $\mathrm{MSE}_{B50}=\tfrac12\mathrm{MSE}_A+\tfrac12\mathrm{MSE}_{R1}-\tfrac14\operatorname{mean}(a-r)^2$.
+  On fold 2: $0.0124667740-0.0012140005=0.0112527735$, giving RMSLE 0.1061, below both members (0.1141 and 0.1092).
+  Averaging need not beat the better member; R1 has a lower overall mean, while B50 passed the consistency rule.
+- **If asked what the EDA proves:** it supports the patterns represented by the model. It does not establish that EDA selected
+  R1 or that any one feature caused the gain. The recipe's source and limits are in `docs/B50_PROVENANCE.md`.
 - **If asked for fold scores** (audited blend -> B50):
 
   | Fold | 1 | 2 | 3 | 4 | 5 |
@@ -257,8 +270,8 @@ Backup slides, shown only if asked:
   | RMSLE | 0.1302 -> 0.1216 | 0.1141 -> 0.1061 | 0.1073 -> 0.1002 | 0.0999 -> 0.0951 | 0.1737 -> 0.1702 |
 
 - **Why not coreset it:** section 0, point 6.
-- **Source:** `results/b50_fold_scores.csv`, `results/b50_checks.json`, `results/audit_gate_gains.csv`,
-  `docs/B50_PROVENANCE.md`, `docs/FREEZE_AUDIT.md`.
+- **Source:** `results/endterm_run1_results.csv`, `results/b50_fold_scores.csv`, `results/b50_checks.json`,
+  `results/feature_group_importance.csv`, `../1_midterm/results/desc_weekday_lift.csv`, `docs/MODEL_EVIDENCE.md`.
 
 ## 4. Question sheet (answers are in the report, section 8, and section 0 above)
 
@@ -273,6 +286,8 @@ Backup slides, shown only if asked:
 | Where did R1 come from? | Our own study of the public Rossmann data, the source of this dataset. We retrained the recipe on our project files. |
 | Did the EDA lead to B50? | No. It supports modelling weekday and promotion together, but R1's recipe came from the Rossmann study. |
 | Why 50/50? | We fixed it before scoring the blend and didn't try any other split. |
+| Why was B50 rebuilt? | To save its 12 R1 models and reproduce the forecast locally. It retained the recipe and closely matched the earlier predictions; it did not create another accuracy gain or remove the design-selection limit. |
+| Can we compare 0.1022 and 0.1057? | No: one is a single-window result, the other a four-window average. On the same May-to-June window, compare 0.1022 with B50's 0.0951. These are development results from different pipelines. |
 | Why not R1 alone? | R1 has a better average over the five folds (0.1169 vs 0.1186). But on ordinary days in fold 2, it's 0.0103 worse than the audited blend. B50 is better in all five folds, and our rule chose it. |
 | Is this state of the art? | We don't claim that. These are our own development scores, not a fair comparison with other work. |
 | Why not coreset the submitted blend? | TabPFN-TS has no training loss or rows to weight. The rubric needs one trainable model refitted on every summary. The end-term test period also helped choose R1's design, so R1 wouldn't be a clean x\*. |
