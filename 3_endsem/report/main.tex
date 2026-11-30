@@ -617,13 +617,16 @@ table and figure of this report from \code{results/}, recomputes the gate from t
 leakage check, in under a minute); \code{notebook/02\_run\_frozen\_forecaster.ipynb} (loads the three frozen boosters and their
 exact input matrix, \code{final/forecast\_matrix\_open.parquet}, and rebuilds the audited forecast with a maximum
 log difference of \n{0.0} in about 10 seconds); \code{notebook/03\_run\_b50\_forecaster.ipynb} (rebuilds the final B50 forecast
-from \code{final\_b50/}, without PyTorch; all three notebooks clone the repository themselves when opened on a fresh machine
+from \code{final\_b50/}, without PyTorch; the rebuild saved all 12 R1 models to reproduce the selected forecast locally, not to
+claim a new accuracy gain or remove the design-selection limit; all three notebooks clone the repository themselves when opened on a fresh machine
 or Colab); \code{code/} (end-term experiment, coreset and plotting scripts, the final-retrain and sanity-check scripts, the
 audit, the leakage check); \code{final/} (the three frozen LightGBM boosters, compressed, their input matrix, the forecast file
 and the manifest with SHA-256 of every file);
 \code{artifacts/} (out-of-fold predictions, TabPFN-TS predictions, both rehearsal runs); \code{MANIFEST.sha256} (SHA-256 of
 every file). The heavy steps (building 37 origin tables, 260 end-term fits, TabPFN-TS on a GPU) need the full data and
-1--2 hours on a server; the notebook runs on a laptop from the saved outputs.
+1--2 hours on a server; the notebook runs on a laptop from the saved outputs. \code{docs/MODEL\_EVIDENCE.md} gives the
+supporting EDA, matched-window comparisons and the exact squared-error identity behind the B50 blend;
+\code{docs/FINAL\_CHECKLIST.md} lists the remaining team tasks.
 
 {\footnotesize
 \begin{tabularx}{\linewidth}{@{}L{2.6cm} Y@{}}
