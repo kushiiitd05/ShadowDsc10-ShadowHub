@@ -1,0 +1,84 @@
+# How B50 was built, and how to read its scores
+
+Written 30 Nov 2026. Read this before quoting a B50 number.
+
+## What B50 is
+B50 is our final forecaster. It's the equal log-space blend of two forecasts, with closed days set to 0:
+
+| Half | What's in it | Share of B50 |
+|---|---|---|
+| **Audited blend** (frozen 26 Nov 2026, `final/`) | `hp17` LightGBM x 3 seeds | 40% |
+| | TabPFN-TS, 365/730-day mix | 10% |
+| **R1** (`final_b50/`) | Six LightGBM models with 135 features | 35% |
+| | Six embedding networks | 15% |
+
+We fixed the 50/50 split before scoring the blend and didn't try any other. R1's 70/30 split came from the study below and
+wasn't tuned on this project's folds.
+
+## Where R1's design came from
+R1 uses the recipe from our own study of the **public Rossmann Store Sales data**. The midterm report identifies that data as
+the source of our files. All 970,379 rows of `orders_train.csv` match its rows up to 19 Jun 2015. That study credits two
+published sources for its ideas: a first-place write-up (G. Jacobusse) and entity embeddings (Guo and Berkhahn,
+arXiv:1604.06737). Its network follows a method described by github.com/qclijun/rossmann-kaggle-udacity, without using that
+project's code or predictions.
+
+For R1, we set the horizon to 42 days, used forecast origins 14 days apart and trained on squared error of log1p orders. We
+then retrained it from scratch on the files supplied for this project. The recipe's state and weather inputs are held constant.
+
+## The limitation: test-period sales helped choose the design
+**No model was trained on sales from the period it is scored on.** Automated tests changed every later sales and session value
+and confirmed that no R1 input or training target changed. But sales from our test periods did help choose R1's design:
+
+| Period | How its sales were used |
+|---|---|
+| **20 Jun-31 Jul 2015** (the forecast window) | An early feature comparison was scored on exactly these dates. It selected the version that includes R1's 30 schedule features and 2 store-cluster features. Two later studies used 14 Jun-31 Jul 2015. They supported building training features as of each forecast origin, and adding the 18 history and ridge features. |
+| **9 May-13 Jun 2015** (most of the end-term test window, fold 4) | Part of a validation window used to choose the final recipe. |
+| **Dates in the other development folds, including summer 2014** | Parts of other validation windows used in that study. |
+
+We found this after scoring R1 and B50. The leakage tests check what a model reads, so they can't detect this kind of selection.
+We can't undo it by rescoring. **R1's and B50's gains may therefore be optimistic on every fold, and they aren't independent
+test results.** The audited blend was frozen on 26 Nov 2026, two days before that study's first script. The coreset study
+(Track A) uses `cs02` and ridge, so it isn't affected.
+
+## The checks
+We set these rules after seeing R1 on folds 2-4, but before scoring R1 on folds 1 and 5 or scoring B50 at all. The gains are
+measured against the audited blend. `code/b50_audit.py` recomputes them from the saved forecasts.
+
+| Check | Needed | B50 | R1 |
+|---|---|---|---|
+| Fold 5 (summer 2014), days with sales | at least +0.0012 | +0.0071 | +0.0111 |
+| Fold 5, all rows | above 0 | +0.0035 | +0.0051 |
+| Ordinary days: mean gain over five folds | above 0 | +0.0053 | +0.0051 |
+| Ordinary days: folds improved | at least 3 | 5 | 4 |
+| Fold 1, all rows | no worse than -0.0020 | +0.0087 | +0.0124 |
+| Folds 2-4, mean gain on all rows | at least +0.0020 | +0.0066 | +0.0077 |
+
+Ordinary days are open days with sales. They leave out Carnival, the period around Easter and dates within 3 days of a public
+holiday. Both candidates passed. The rule chose B50 unless R1's mean gain on ordinary days was at least 0.0010 higher, and it
+wasn't. R1 has the lower mean RMSLE over the five folds (0.1169, against 0.1186 for B50). But on ordinary days in fold 2, it's
+0.0103 worse than the audited blend.
+
+## Mean development RMSLE, folds 1-4 (all rows)
+
+| Model | RMSLE |
+|---|---|
+| Earlier three-model blend | 0.1250 |
+| Audited blend | 0.1129 |
+| **B50** | **0.1057** (6.3% lower than the audited blend, with the limitation above) |
+
+## What the data analysis does and doesn't support
+The midterm found that the promotion lift falls from 60% on Monday to 22% on Friday. In the audited LightGBM models, the hub x
+weekday x promotion features carry 46% of the split gain. Both support modelling weekday and promotion together. The error
+analysis of `cs02` found that 10 of 168 forecast days carry 28% of the squared error. **These findings didn't lead to B50**,
+and we don't claim that they explain its gain.
+
+## The forecast window (20 Jun-31 Jul 2015)
+The supplied files have no sales for these dates, but the public source does. This project reports no score for the window.
+Because its sales helped choose R1's design, a score there wouldn't be a fair test of B50.
+
+## Saved models and reproducibility
+We retrained R1 to save its 12 models. The new B50 forecast matched the first one: the RMS log difference was 1.3e-08, against a
+limit of 0.005 set beforehand. `code/model/predict_b50.py` rebuilds the forecast without PyTorch. `final_b50/b50_manifest.json`
+lists the SHA-256 of each file. `code/model/b50/` has the R1 code; its `recipe/` folder is an exact copy of the study's code, so
+its comments still describe the original study. The training scripts need a server and a GPU. Only `best.py` (settings) and
+`extend.py` (test window) change how the recipe runs, and `package_b50.py` saves the models.
