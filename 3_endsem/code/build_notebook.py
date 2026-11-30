@@ -63,6 +63,8 @@ This notebook rebuilds every number, table and figure of `report/main.pdf` from 
 the heavy runs (37 origin tables, 260 end-term fits, TabPFN-TS on a GPU, the final retrain) were done on a server and their
 outputs are saved in `results/`, `artifacts/` and `final/`. It runs in under a minute on a laptop or on Colab.
 Notebook 2 re-runs the audited blend. Notebook 3 (`03_run_b50_forecaster.ipynb`) rebuilds the final forecast, B50.
+The B50 rebuild saves reproducible models; it does not establish another accuracy gain. `docs/MODEL_EVIDENCE.md` explains
+the measured improvement and supporting EDA; `docs/FINAL_CHECKLIST.md` lists the remaining team tasks.
 
 """ + READING_GUIDE + """
 
@@ -75,7 +77,8 @@ Notebook 2 re-runs the audited blend. Notebook 3 (`03_run_b50_forecaster.ipynb`)
 6. Leakage check: every decision re-taken without fold 4
 7. Track B: searches, finalists and the experiment ledger
 8. Freeze audit: the gate recomputed from saved out-of-fold predictions
-9. The frozen artifact: hashes and hard checks"""),
+9. B50: development scores and their limitation
+10. The audited blend: hashes and hard checks"""),
     setup_cell(("pandas", "matplotlib")),
     code("""import json
 import numpy as np, pandas as pd
@@ -263,7 +266,11 @@ $$\\hat y = \\exp\\big(0.5\\,\\log(1+\\hat y^{\\,\\mathrm{audited}}) + 0.5\\,\\l
 **Limit:** sales from the test periods, including this forecast window, helped choose R1's design. They weren't used to train
 the models for the development scores we report, but those gains may be optimistic. See `docs/B50_PROVENANCE.md`.
 
-This notebook trains nothing and doesn't need PyTorch. The networks run in NumPy from their saved weights."""),
+This notebook trains nothing and doesn't need PyTorch. The networks run in NumPy from their saved weights.
+
+**Why the rebuild:** save all 12 R1 models so the selected forecast can be reproduced locally. It closely matches the earlier
+B50 predictions; it adds no accuracy result and does not remove the design-selection limitation. See `docs/MODEL_EVIDENCE.md`
+for the supporting EDA, comparisons on matching dates and the blend mathematics."""),
     setup_cell(("pandas", "lightgbm", "matplotlib")),
     md("## 1. Each saved R1 model reproduces its forecast, and the blend reproduces the final file"),
     code("""import numpy as np, pandas as pd
