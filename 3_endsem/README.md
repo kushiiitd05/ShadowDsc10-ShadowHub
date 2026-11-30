@@ -41,7 +41,7 @@ training loss and no rows to weight. The rubric also needs the same model refitt
 
 | File | What it is |
 |---|---|
-| [`report/main.pdf`](report/main.pdf) | The end-term report (LaTeX on the course template; source `report/main.tex`) |
+| [`report/main.pdf`](report/main.pdf) | The end-term report; B50's equation is in section 6. Sources: `report/main.tex` and `report/b50_overview.tex` |
 | [`notebook/`](notebook/) | `01_endterm_results.ipynb` (results, gate, leakage check), `02_run_frozen_forecaster.ipynb` (audited blend) and `03_run_b50_forecaster.ipynb` (final B50), all executed |
 | [`code/`](code/) | All code: end-term experiments, coreset, model training, TabPFN-TS member, final retrain, sanity checks, audit, leakage check, figures |
 | [`final_b50/`](final_b50/) | **Final B50 forecast**, R1's 12 saved models, their inputs, and a manifest with SHA-256 |
