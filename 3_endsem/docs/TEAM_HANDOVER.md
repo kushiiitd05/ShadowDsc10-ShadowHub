@@ -7,12 +7,13 @@ repository is `github.com/kushiiitd05/ShadowDsc10-ShadowHub`, and everything for
 questions, with 6-9 slides.
 
 ## 1. What is finished (do not redo)
-- **The study.** Coreset experiments (Track A) and the forecaster (Track B) are run, audited and frozen.
+- **The study.** Coreset experiments (Track A) and the forecaster (Track B) are run and packaged. The audit and acceptance
+  conditions have different scopes; do not read the saved-model checks as approval of every design decision.
   - **The final forecaster is B50**: 50% the audited blend (frozen 26 Nov) and 50% R1. This replaces the earlier plan to submit
     the audited blend alone.
   - The 26 Nov **GO** decision covers the audited blend, not R1. A retrain of the audited blend is not bit-identical.
   - No more model experiments are planned. The only run left is the timing rerun in section 4.
-- **The report.** 9 pages (`report/main.pdf`, source `report/main.tex`). It includes:
+- **The report.** `report/main.pdf` (source `report/main.tex`). It includes:
   - a reading guide (two tracks);
   - the leakage check;
   - why these features;
@@ -20,10 +21,10 @@ questions, with 6-9 slides.
   - every negative result.
 - **Three executed notebooks.** They run on a laptop or Colab and clone the repository themselves if needed.
   - `notebook/01_endterm_results.ipynb` rebuilds every table and figure, the gate and the leakage check.
-  - `notebook/02_run_frozen_forecaster.ipynb` loads the frozen models and rebuilds the submitted file exactly.
+  - `notebook/02_run_frozen_forecaster.ipynb` loads the frozen models and rebuilds the audited blend exactly; it is half of B50.
   - `notebook/03_run_b50_forecaster.ipynb` rebuilds the final B50 forecast, without PyTorch.
 - **B50** is in `final_b50/`: the forecast, R1's 12 models, their inputs and the manifest. `docs/B50_PROVENANCE.md` explains how
-  it was built.
+  it was built. The rebuild saved reproducible models; it did not create a new recipe or remove the design-selection limit.
 - **The audited blend** is in `final/`:
   - three LightGBM boosters, gzipped;
   - their exact input matrix;
@@ -33,6 +34,10 @@ questions, with 6-9 slides.
 - **The slide plan.** `docs/PRESENTATION_BRIEF.md` covers 9 slides, slide by slide: the claim, figure, notation, script,
   reasoning and source file, plus a question sheet and a "do not say" list.
 - **Tests.** `python -m pytest -q code` from `3_endsem/` runs all the unit tests.
+- **The last-slide evidence.** `docs/MODEL_EVIDENCE.md` gives the supporting EDA, a comparison on matching dates and rows,
+  and the exact squared-error identity for the blend. Keep these model improvements on slide 9.
+- **Final status and teammate message.** `docs/FINAL_CHECKLIST.md` records the technical checks and the tasks already left to
+  the team. The slide plan is complete; the actual deck remains the teammates' task.
 
 ## 2. Read in this order
 0. `docs/B50_PROVENANCE.md`. **Read this before quoting any B50 number.**
