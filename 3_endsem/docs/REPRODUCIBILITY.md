@@ -3,12 +3,14 @@
 Four levels, from cheapest to full.
 
 ## Level 0: anywhere, including Colab (no setup)
-Open `notebook/01_endterm_results.ipynb` or `notebook/02_run_frozen_forecaster.ipynb` (on Colab: File > Open notebook >
+Open `notebook/01_endterm_results.ipynb`, `notebook/02_run_frozen_forecaster.ipynb` or
+`notebook/03_run_b50_forecaster.ipynb` (on Colab: File > Open notebook >
 GitHub, repository `kushiiitd05/ShadowDsc10-ShadowHub`). The first cell finds the `3_endsem` folder. If the folder is
 missing, the cell clones the repository with a sparse checkout (`3_endsem/` and `1_midterm/data/raw/`, about 200 MB including git history) and
 installs any missing package (`lightgbm`, `pyarrow`). Notebook 1 rebuilds every table and figure from the saved outputs.
-Notebook 2 loads the three frozen boosters and their exact input matrix and rebuilds `final/submission_final.csv`, with a
-maximum log difference of 0.0.
+Notebook 2 loads the three audited boosters and their exact input matrix and rebuilds `final/submission_final.csv`, with a
+maximum log difference of 0.0. Notebook 3 rebuilds the final B50 forecast, `final_b50/submission_b50.csv`, from 12 saved models.
+It doesn't need PyTorch.
 
 ## Level 1: rebuild the report's numbers and figures (laptop, under a minute)
 Needs Python 3.11 or newer (`pip install -r requirements.txt`).
@@ -16,11 +18,13 @@ Needs Python 3.11 or newer (`pip install -r requirements.txt`).
 ```bash
 cd 3_endsem
 python code/model/predict_frozen.py  # frozen boosters + input matrix + TabPFN-TS -> the submitted file, checked exactly
+python code/model/predict_b50.py     # 12 R1 models + the audited blend -> the final B50 file, checked
+python code/b50_audit.py             # B50 development scores and rules -> results/b50_*
 python code/freeze_audit.py          # gate, context mix and rehearsal checks -> results/audit_*.csv, audit_summary.json
 python code/leakage_check.py         # every decision re-taken without fold 4 -> results/leakage_check_without_fold4.csv
 python code/feature_importance.py    # split gain by feature group -> results/feature_group_importance.csv
 python code/make_figures.py          # figures/*.pdf, *.png from results/*.csv
-python code/build_notebook.py        # writes notebook/01_*.ipynb and 02_*.ipynb
+python code/build_notebook.py        # writes notebook/01_*.ipynb, 02_*.ipynb and 03_*.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebook/*.ipynb
 python -m pytest -q code             # unit tests
 cd report && tectonic main.tex       # report/main.pdf
@@ -28,8 +32,9 @@ cd report && tectonic main.tex       # report/main.pdf
 Inputs:
 - `results/`: the end-term run and the search tables.
 - `artifacts/`: out-of-fold predictions, TabPFN-TS forecast-window predictions and the rehearsal outputs.
-- `final/`: the frozen models, their input matrix and the forecast.
-- `../1_midterm/data/raw/`: the raw data. The forecast frame has no labels.
+- `final/`: the audited models, their input matrix and the forecast.
+- `final_b50/`: R1's 12 models, their inputs and the final B50 forecast.
+- `../1_midterm/data/raw/`: the raw data. The supplied forecast frame has no labels.
 
 ## Level 2: check the frozen artifact
 ```bash
@@ -67,7 +72,10 @@ The code in `code/` is byte-identical to the code that produced the outputs (SHA
 6. **End-term.** `code/endterm/endterm_exp.py` runs 5 repeats x 7 sizes x 3 methods x 2 models, plus the columns
    experiment. `make_plots.py` draws the plots. `test_coreset.py` checks that S lies in [2, 6].
 
-Software used for the final retrain: Python 3.11.18, LightGBM 4.7.0, numpy 1.25.2, pandas 2.3.3, scikit-learn 1.7.2 (also
+7. **R1.** `code/model/b50/` has the recipe, settings and packaging code. It needs a server and a GPU, plus a prepared
+   `arms/` folder (`convert.py`). `docs/B50_PROVENANCE.md` explains where the design came from and its limits.
+
+Software used for the final retrain of the audited blend: Python 3.11.18, LightGBM 4.7.0, numpy 1.25.2, pandas 2.3.3, scikit-learn 1.7.2 (also
 in `final/final_manifest.json`).
 
 **A retrain is not bit-identical.** Compared with rehearsal 2 (same data, seeds and recipe, 16 threads on a loaded server),
