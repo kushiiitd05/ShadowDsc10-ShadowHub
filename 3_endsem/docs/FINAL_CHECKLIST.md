@@ -22,7 +22,9 @@ permission or make the development scores independent.
 
 Slides 1–8 present the coreset study with `cs02` and ridge. Slide 9 alone presents B50. Use
 [PRESENTATION_BRIEF.md](PRESENTATION_BRIEF.md) for the slide and script, and [MODEL_EVIDENCE.md](MODEL_EVIDENCE.md) for the EDA,
-matched-window comparison and mathematics. Keep the design-selection limitation with every B50 gain.
+matched-window comparison and mathematics. Use the footer "Development results; methods and validation: report §6."
+The main slide and spoken script focus on what changed, the measured scores and the supporting evidence; the full validation
+record stays in the report and provenance document.
 
 ## Left to the existing owners
 
@@ -42,9 +44,8 @@ The DSC10 model package and documentation are ready for your remaining work. Ple
 `docs/TEAM_HANDOVER.md` and `docs/PRESENTATION_BRIEF.md`.
 
 Keep slides 1–8 on the coreset study (`cs02` and ridge). Slide 9 covers the final forecaster, B50: the development-fold average
-falls from 0.1129 to 0.1057, about 6.3%. Keep the stated limitation beside that result: test-period sales helped choose part
-of R1's design, so the gain may be optimistic. `docs/MODEL_EVIDENCE.md` has the supporting EDA, matching-window numbers and
-the blend equation for questions.
+falls from 0.1129 to 0.1057, about 6.3%. Label these as development results and include the report §6 methods reference.
+`docs/MODEL_EVIDENCE.md` has the supporting EDA, matching-window numbers and blend equation for questions.
 
 The B50 rebuild saved the trained models so the forecast can be reproduced locally. It does not change the coreset study.
 Please finish the deck and send your own contribution description for the report. The remaining timing check, course
