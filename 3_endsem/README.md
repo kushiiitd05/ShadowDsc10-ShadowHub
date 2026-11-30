@@ -13,10 +13,17 @@ Course: CSE558 Data Science, IIIT-Delhi, Monsoon 2026. Dataset: the Shadow Hub d
 | Rebuild the final B50 forecast, without PyTorch | [`notebook/03_run_b50_forecaster.ipynb`](notebook/03_run_b50_forecaster.ipynb) |
 | See how B50 was built, and its limits | [`docs/B50_PROVENANCE.md`](docs/B50_PROVENANCE.md) |
 | Build the slides | [`docs/PRESENTATION_BRIEF.md`](docs/PRESENTATION_BRIEF.md) (9 slides, slide by slide, with the reasoning) |
+| Explain the last slide with evidence | [`docs/MODEL_EVIDENCE.md`](docs/MODEL_EVIDENCE.md) |
+| Check what is finished and what the team still needs to do | [`docs/FINAL_CHECKLIST.md`](docs/FINAL_CHECKLIST.md) |
 | Take over the remaining work | [`docs/TEAM_HANDOVER.md`](docs/TEAM_HANDOVER.md) |
 
 All three notebooks start with a setup cell. When they are opened outside the repository (for example on Colab), it clones the
 repository with a sparse checkout of `3_endsem/` and the raw data, and installs any missing package.
+
+**The B50 rebuild is complete.** Its purpose was to save R1's 12 models and make their forecast reproducible locally. It
+retains the chosen recipe and closely reproduces the earlier B50 forecast; it is not a new model comparison or a remedy for
+the design-selection limitation described below. The report and model package are ready for the team's remaining review,
+slides and submission tasks in the final checklist.
 
 ## Two tracks and four models
 
@@ -58,7 +65,7 @@ training loss and no rows to weight. The rubric also needs the same model refitt
 | Total sensitivity S / largest roughness alpha | 2.47 / 2.45 (LightGBM), 2.12 / 1.01 (ridge) |
 | Slope ratio Plot 5 / Plot 3 | 0.66 ridge (theory about 0.5), 0.33 LightGBM (no guarantee for trees) |
 | Features the trees use (split gain) | hub x weekday x promotion profile 46%, rolling order windows 22%, promotion calendar 8% |
-| Fold 4 = end-term test window | every model decision re-taken without fold 4: none changes (`results/leakage_check_without_fold4.csv`) |
+| Fold 4 = end-term test window | Track A and audited-blend decisions re-taken without fold 4: none changes (`results/leakage_check_without_fold4.csv`). This check does not cover R1's design history |
 | **B50 vs audited blend, mean RMSLE on folds 1-4** | **0.1129 -> 0.1057** (6.3% lower). The gain may be optimistic because test-period sales helped choose R1's design (`results/b50_fold_scores.csv`) |
 | Audited blend vs like-for-like baseline | +0.0045 RMSLE on development folds 2-4 (each seed 0.0046-0.0047); passes every gate condition, also without fold 4 |
 
