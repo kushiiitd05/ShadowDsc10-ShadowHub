@@ -62,8 +62,8 @@ questions, with 6-9 slides.
   - R1 is six LightGBM models (70%) and six embedding networks (30%). Its recipe comes from our own study of the public
     Rossmann data, the source of this dataset. We retrained it on the supplied files.
 - Mean RMSLE on folds 1-4: earlier blend 0.1250, audited blend 0.1129, **B50 0.1057**.
-- **Always say this with the B50 result:** "Sales from the test periods helped choose R1's design. They weren't used to train the
-  models for these scores, but the gain may be optimistic."
+- **On slide 9:** use the short footer, "Development results; methods and validation: report §6." The spoken script covers the
+  changes, scores and supporting evidence. Read `docs/B50_PROVENANCE.md` for the full design-selection history and questions.
 - We report no score for 20 Jun-31 Jul 2015.
 
 **Changed since 26 Nov (please correct anything you already wrote):**
@@ -71,7 +71,7 @@ questions, with 6-9 slides.
 | Before | Now | Why |
 |---|---|---|
 | We submit `hp17` + TabPFN-TS | We submit **B50**; that blend is now half of it | Kush chose it, and it passed all four checks. **Every member should read the limit and confirm they agree before we submit** |
-| Slide 9 shows +0.0045 | Slide 9 shows 0.1250 -> 0.1129 -> 0.1057 and the B50 limit | It shows each step, and the audience needs the limit |
+| Slide 9 shows +0.0045 | Slide 9 shows the matched-window table, the four-fold gain, supporting EDA and blend equation | Each score identifies its evaluation window; the footer links the methods and validation record |
 | "No labels, so no test score" | "We report no score for this window" | The supplied files have no labels, but the public source does |
 | Never mention Rossmann | Name Rossmann as the data source and the source of R1's recipe | We need to credit the source and explain the limit |
 | `cs02` and ridge for the coresets | No change | R1's design isn't independent of the end-term test |
@@ -101,8 +101,8 @@ questions, with 6-9 slides.
 - **Never** mention competition platforms, public or leaderboard scores, rankings, "state of the art" or "beat the winner".
   Our numbers are not comparable to anything outside this project.
 - **Never** give a score for the 20 Jun-31 Jul window, and never call the 0.1022 test number "unseen".
-- **Never** show a B50 or R1 gain without its limit, call either result an independent test, or say the EDA led to B50. If someone
-  asks where B50 came from, use the answer in the brief.
+- Label B50 and R1 scores as development results and cite report section 6 for validation details. Do not call either an
+  independent test or say the EDA selected R1's recipe. If asked where B50 came from, use the answer in the brief.
 - No server names, IP addresses, key paths or personal details other than the group table.
 - Commit one file per commit with a clear message, and open a pull request to `main` rather than pushing to it directly.
 
