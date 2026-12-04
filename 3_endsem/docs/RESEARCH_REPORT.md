@@ -20,6 +20,10 @@ open-but-zero rows.
 | `cs02`, lr 0.025, 1000 fixed rounds, 3 seeds (like-for-like baseline) | 0.1170 |
 | **`hp17` (3 seeds) + TabPFN-TS (365/730 mix) at 0.2 (frozen)** | **0.1129** |
 
+These development forecasts come from trees trained without the last six weeks of origins (the early-stopping holdout was purged
+even with fixed rounds). Retrained on every origin, as the final retrain and R1 are, the audited blend scores 0.1119 on folds 1-4
+(`protocol_check/`).
+
 ## 3. What worked in the audited recipe
 1. **Feature fraction 0.2 + bagging** (0.1312 -> 0.1190). Many correlated rolling columns: sampling 20% per tree decorrelates the trees.
 2. **Seed averaging in log space** (-0.0017). Variance reduction at no modelling cost.
@@ -48,8 +52,11 @@ was done on 26 Nov 2026 with `final_retrain.py` on the real path. Saved boosters
 hashes and hard checks are in `final/`. Fallbacks kept: `hp17` + TabPFN-TS 365 (rehearsal 1) and `cs02` (same setting).
 No further model search.
 
-The final forecaster now combines that audited blend with R1 as B50. On folds 1–4, mean RMSLE falls from 0.1129 to 0.1057
-(6.3%). Test-period sales helped choose R1's design, so this gain may be optimistic and is not an independent test. The saved
+The final forecaster now combines that audited blend with R1 as B50. On folds 1–4, like for like (both trained on every origin),
+mean RMSLE falls from 0.1119 for the audited blend to 0.1060 for B50 (5.3%; 3.9% on ordinary days); R1 alone scores 0.1040.
+We first scored this as 0.1129 to 0.1057 (6.3%), with audited trees trained without the last six weeks of origins; the
+like-for-like numbers replace that comparison (`protocol_check/`). Test-period sales helped choose R1's design, so this gain
+may be optimistic and is not an independent test. The saved
 R1 models reproduce the forecast locally; that rebuild is packaging, not another accuracy result.
 `docs/MODEL_EVIDENCE.md` explains the supporting EDA, the matched-window comparison and the blend's squared-error identity.
 
