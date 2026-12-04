@@ -1,4 +1,7 @@
-# Proposed text fixes for the end-term (for the team to approve; nothing applied yet)
+# Proposed text fixes for the end-term (for the team to approve)
+
+**Status 4 Dec: items 1-5 applied on branch exp/dec04-improve; 6-7 noted.** Where a suggested wording below quotes first-scoring
+numbers (for example 0.1057 in item 3), the applied text uses the like-for-like values (0.1040 vs 0.1060 on folds 1-4).
 
 Found in a read-only review on 4 Dec 2026, and checked against the code. Each fix gives the place, what the text says now,
 what is true, and suggested wording.
