@@ -14,14 +14,14 @@ what is true, and suggested wording.
 
 **True:**
 - `endterm/endterm_exp.py` calls `exp_runner.prepare_fold(root, 4, ...)`, and that calls `split_holdout`. The last origin
-  (labels from 9 Apr) becomes the tuning holdout for rounds and ridge lambda.
+  (origin 27 Mar, labels 28 Mar–8 May) becomes the tuning holdout for rounds and ridge lambda.
 - Every origin whose label window reaches the holdout is purged.
 - The script's own docstring says "minus the tuning holdout".
 - Training is therefore 29 origins, 1,133,640 open positive rows, with labels to 27 Mar 2015. A true 8 May split would be
   33 origins and 1,284,994 rows.
 
 **Suggested:** "Train = every origin whose 42-day label window ends on or before 27 Mar 2015 (the last origin before the
-test window, labels 9 Apr–8 May, is held out to choose the number of rounds and ridge's λ, and origins overlapping it are
+test window, origin 27 Mar with labels 28 Mar–8 May, is held out to choose the number of rounds and ridge's λ, and origins overlapping it are
 purged); test = 9 May–19 Jun 2015."
 
 ## 2. B50 vs audited: say that the training protocols differed, and give the like-for-like number
