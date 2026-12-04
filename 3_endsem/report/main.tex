@@ -37,14 +37,16 @@
 \usepackage{hyperref}
 
 %------------------------------------------------------------- tokens (DIP "photometric" series)
-\definecolor{ink}{HTML}{0E1116}
-\definecolor{greytext}{HTML}{4A515E}
-\definecolor{greysoft}{HTML}{878E9A}
-\definecolor{rule}{HTML}{D8DCE2}
-\definecolor{ultra}{HTML}{1B36C4}     % only: exactly verified claims, our method
+% IIIT-Delhi palette: logo teal #3FADA8, deepened to #1F8A84 for text contrast on white; logo greys
+\definecolor{ink}{HTML}{333333}
+\definecolor{greytext}{HTML}{4D4D4D}
+\definecolor{greysoft}{HTML}{808080}
+\definecolor{rule}{HTML}{DADADA}
+\definecolor{iiitdteal}{HTML}{3FADA8}
+\definecolor{ultra}{HTML}{1F8A84}     % only: exactly verified claims, our method (IIIT-Delhi teal)
 \definecolor{amber}{HTML}{C77800}     % only: limitations, losses
-\definecolor{wa}{HTML}{1F2430}\definecolor{wb}{HTML}{4A515E}\definecolor{wc}{HTML}{878E9A}
-\definecolor{wd}{HTML}{C4C9D0}\definecolor{we}{HTML}{E8EBEF}
+\definecolor{wa}{HTML}{333333}\definecolor{wb}{HTML}{4D4D4D}\definecolor{wc}{HTML}{808080}
+\definecolor{wd}{HTML}{BFBFBF}\definecolor{we}{HTML}{E6E6E6}
 \hypersetup{colorlinks=true, urlcolor=ultra, linkcolor=ultra, citecolor=ultra, breaklinks=true,
             pdftitle={\projecttitle}, pdfsubject={CSE558 Data Science, Monsoon 2026: End-term Project Report}}
 \color{ink}
@@ -97,19 +99,20 @@
 \begin{document}
 
 \twocolumn[%
-{\sffamily\footnotesize\bfseries\color{ultra}CSE558 DATA SCIENCE \ \textbullet\ \ END-TERM PROJECT REPORT \ \textbullet\ \ MONSOON 2026\par}
+{\sffamily\footnotesize\bfseries\color{ultra}CSE558 DATA SCIENCE \ \textbullet\ \ END-TERM PROJECT REPORT \ \textbullet\ \ MONSOON 2026\hfill
+\raisebox{-0.3\height}{\includegraphics[height=0.62cm]{\FIG iiitd_insignia.png}}\par}
 \vspace{3pt}
 {\LARGE\bfseries\raggedright\projecttitle\par}
 \vspace{3pt}
 {\normalsize\itshape\color{greytext} A 50{,}000-row sensitivity coreset (4.4\% of the training rows) brings LightGBM within 0.0048 RMSLE of the
-full 1.13-million-row fit and beats uniform sampling at every mid size. Separately, our final forecaster, B50, has a mean development RMSLE of 0.1057 on folds 1--4, against 0.1129 for our audited
-blend. Sales from the test periods helped choose part of its design, so this gain may be optimistic (Section~6).\par}
+full 1.13-million-row fit and beats uniform sampling at every mid size. Separately, our final forecaster, B50, has a mean development RMSLE of 0.1060 on folds 1--4, against 0.1119 for our audited
+blend trained the same way (5.3\% lower). Sales from the test periods helped choose part of its design, so this gain may be optimistic (Section~6).\par}
 \vspace{4pt}
 \readout{0.1022}{full LightGBM, test RMSLE}\hfill
 \readout{0.1070}{coreset m = 50k (uniform 0.1102)}\hfill
 \readout{2.75$\times$}{speed-up incl. build}\hfill
 \readout{2.47}{total sensitivity S (in [2,6])}\hfill
-\readout{0.1057}{final B50, folds 1--4 (limits: Sec.~6)}
+\readout{0.1060}{final B50, folds 1--4 (limits: Sec.~6)}
 \vspace{4pt}
 \stepwedge
 \vspace{3pt}
@@ -177,8 +180,9 @@ flags. The end-term training split has \n{1,133,640} open rows with positive vol
 million cells, far above the 3-million floor of the course.
 
 \textbf{Split (fixed once, before any end-term run).} Train = every origin whose 42-day label window ends on or before
-8 May 2015; test = the last 42 training days, 9 May -- 19 Jun 2015 (\n{46,830} rows = 1{,}115 hubs $\times$ 42 days).
-Hyper-parameters of the full model $x^\ast$ are set on a training-only holdout and then frozen. Closed days are \emph{kept}
+27 Mar 2015; test = the last 42 training days, 9 May -- 19 Jun 2015 (\n{46,830} rows = 1{,}115 hubs $\times$ 42 days).
+The origin of 27 Mar (labels 28 Mar -- 8 May) is a training-only holdout, used once to set the number of rounds of $x^\ast$
+and ridge's $\lambda$; the origins whose labels overlap it are purged. The settings are then frozen. Closed days are \emph{kept}
 in the test set with prediction 0 (their error is 0); this inflates $R^2$, so RMSLE without the open-but-zero rows is also
 reported.
 
@@ -455,10 +459,12 @@ LightGBM \code{base} (feature fraction 0.8) & 0.1312 \\
 \code{cs02}, lr 0.025, 1000 fixed rounds, 3 seeds (\emph{like-for-like baseline}) & 0.1170 \\
 \code{hp17}, same setting, 3 seeds & 0.1141 \\
 \code{hp17} + TabPFN-TS (mix of contexts), weight 0.2 (\emph{audited blend}, frozen 26 Nov) & 0.1129 \\
-\textbf{B50: 50/50 log blend of the audited blend and R1} & \textcolor{ultra}{\textbf{0.1057}} \\
+Audited blend, trees retrained on every origin (\emph{like for like} with R1) & 0.1119 \\
+\textbf{B50: 50/50 log blend of the audited blend and R1} (like for like) & \textcolor{ultra}{\textbf{0.1060}} \\
 \bottomrule
 \end{tabularx}
-\caption{From the earlier blend to B50. Last three rows: our re-computation from saved predictions.}
+\caption{From the earlier blend to B50. Rows from \code{cs02} to the frozen audited blend train without the last six weeks of
+origins (the purged early-stopping holdout); the last two rows train on every origin (\code{protocol\_check/}).}
 \end{table}
 
 \textbf{What worked, and why.} \emph{Feature fraction 0.2 with bagging} ($0.1312\to0.1190$): with 342 correlated
@@ -713,7 +719,7 @@ Yes. The audited blend behaves differently in winter fold 1; summer fold 5 is th
 same size it beats uniform by \n{0.0032}. For ridge, the coreset build costs more than the full fit.
 
 \textbf{B50 is the final forecasting pipeline.} Its equation and component weights are in Section~6. Mean development RMSLE
-on folds 1--4 falls from \n{0.1129} for the audited blend to \n{0.1057} for B50. Interpret that comparison with the selection
+on folds 1--4 falls from \n{0.1119} for the audited blend to \n{0.1060} for B50, trained like for like (5.3\% lower). Interpret that comparison with the selection
 history in Section~6; no forecast-window score is reported. The saved model package reproduces the forecast locally.
 
 {\footnotesize\textbf{References.} [1] O.~Bachem, M.~Lucic, A.~Krause, \emph{Practical coreset constructions for machine learning},
