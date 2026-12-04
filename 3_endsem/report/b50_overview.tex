@@ -58,34 +58,44 @@ For \textbf{9 May--19 Jun 2015}, each forecast covers the same 46{,}830 hub-days
 \midrule
 Track A: full \code{cs02} & 0.1022 \\
 Track A: 50k sensitivity coreset & 0.1070 \\
-Audited blend ($A$) & 0.0999 \\
-\textbf{B50} & \textcolor{ultra}{\textbf{0.0951}} \\
+Audited blend ($A$) & 0.0974 \\
+\textbf{B50} & \textcolor{ultra}{\textbf{0.0942}} \\
 \bottomrule
 \end{tabularx}
-\caption{Matched-window development comparison of whole pipelines. The coreset value is the median of five repeats;
-the other values describe their saved forecasts. Sources: \code{endterm\_run1\_results.csv} and \code{b50\_fold\_scores.csv}.}
+\caption{Matched-window development comparison of whole pipelines. The coreset value is the median of five repeats.
+$A$ and B50 use the audited trees trained on every origin, as R1 and the final retrain are (like for like; see below).
+Sources: \code{endterm\_run1\_results.csv} and \code{protocol\_check/prodprotocol\_fold\_scores.csv}.}
 \label{tab:b50-window}
 \end{table}
 
-The broader four-fold comparison is separate: the macro-average RMSLE falls from \n{0.1129} for $A$ to \n{0.1057} for B50,
-an improvement of \n{6.3\%}. This is the mean of four fold scores, not a pooled score or another result on the single window above.
+The broader four-fold comparison is separate: the macro-average RMSLE falls from \n{0.1119} for $A$ to \n{0.1060} for B50,
+an improvement of \n{5.3\%} (\n{3.9\%} on ordinary days). This is the mean of four fold scores, not a pooled score or another
+result on the single window above.
+
+\begin{limit}{Like for like}
+Our first B50 scoring compared R1, trained on every origin, with audited forecasts whose trees had been trained without the
+last six weeks of origins (the early-stopping holdout was purged even with fixed rounds). Retrained the production way
+(the frozen \code{final\_retrain.py}, 5 folds $\times$ 3 seeds), $A$ improves from \n{0.1129} to \n{0.1119} and B50's gain falls
+from \n{6.3\%} to \n{5.3\%}. B50 still passes every check below, and is still chosen over R1. Files: \code{protocol\_check/}.
+\end{limit}
 
 \begin{table}[!htbp]
 \small
-\begin{tabularx}{\linewidth}{@{}Y M M@{}}
+\begin{tabularx}{\linewidth}{@{}Y M M M@{}}
 \toprule
-\thh{Development fold} & \thh{Audited} & \thh{B50} \\
+\thh{Development fold} & \thh{Audited} & \thh{R1} & \thh{B50} \\
 \midrule
-1: Jan--Feb 2015 & 0.1302 & 0.1216 \\
-2: Feb--Mar 2015 & 0.1141 & 0.1061 \\
-3: Mar--May 2015 & 0.1073 & 0.1002 \\
-4: May--Jun 2015 & 0.0999 & 0.0951 \\
+1: Jan--Feb 2015 & 0.1326 & 0.1178 & 0.1223 \\
+2: Feb--Mar 2015 & 0.1135 & 0.1092 & 0.1089 \\
+3: Mar--May 2015 & 0.1039 & 0.0959 & 0.0985 \\
+4: May--Jun 2015 & 0.0974 & 0.0932 & 0.0942 \\
 \midrule
-\textbf{Mean, folds 1--4} & 0.1129 & \textcolor{ultra}{\textbf{0.1057}} \\
-5: summer 2014 & 0.1737 & 0.1702 \\
+\textbf{Mean, folds 1--4} & 0.1119 & 0.1040 & \textcolor{ultra}{\textbf{0.1060}} \\
+5: summer 2014 & 0.1727 & 0.1687 & 0.1697 \\
 \bottomrule
 \end{tabularx}
-\caption{All-row RMSLE from \code{b50\_fold\_scores.csv}. Fold 5 is a separate season-matched diagnostic: 39{,}270 rows from 935 hubs.}
+\caption{All-row RMSLE, like for like (\code{protocol\_check/prodprotocol\_fold\_scores.csv}; R1 from \code{b50\_fold\_scores.csv}).
+Fold 5 is a separate season-matched diagnostic: 39{,}270 rows from 935 hubs.}
 \label{tab:b50-folds}
 \end{table}
 
@@ -105,13 +115,14 @@ establish that EDA selected R1's recipe.
 \end{aligned}
 \]
 Its mean squared log error is the average of the members' errors minus a disagreement term. On fold 2 this gives
-\n{0.0124667740} $-$ \n{0.0012140005} $=$ \n{0.0112527735}; taking the square root gives B50's \n{0.1061}, versus
-\n{0.1141} for $A$ and \n{0.1092} for R1. Averaging need not beat the better member; these saved forecasts show where it did.
+\n{0.0124048408} $-$ \n{0.0005457246} $=$ \n{0.0118591162}; taking the square root gives B50's \n{0.1089}, versus
+\n{0.1135} for $A$ and \n{0.1092} for R1 (\code{protocol\_check/derived\_numbers.json}). Averaging need not beat the better member; these saved forecasts show where it did.
 
-\textbf{Why B50 rather than R1 alone.} Both passed the four development checks in \code{results/b50\_checks.json}. B50
-improved on ordinary days in all five folds. R1 has the lower five-fold mean (\n{0.1169} vs B50's \n{0.1186}), but is
-\n{0.0103} worse than $A$ on ordinary days in fold 2. The preset rule favoured B50 unless R1 gained at least \n{0.0010}
-more on ordinary days, and it did not. The 50/50 split was fixed before B50 was scored; no other split was tried.
+\textbf{Why B50 rather than R1 alone.} R1 alone has the lower mean (\n{0.1040} vs \n{0.1060} on folds 1--4; \n{0.1169} vs
+\n{0.1187} over five folds), but it is \n{0.0089} worse than $A$ on ordinary days in fold 2, and R1 is the half whose design
+was partly chosen with test-period sales. Both passed the development checks (\code{results/b50\_checks.json}; like for like in
+\code{protocol\_check/b50\_checks\_reported\_vs\_prod.json}); B50 improved on ordinary days in 4 of 5 folds. The preset rule
+favoured B50 unless R1 gained at least \n{0.0010} more on ordinary days; it gained \n{0.0005} more. The 50/50 split was fixed before B50 was scored; no other split was tried.
 
 \subsection{Training and validation record}
 

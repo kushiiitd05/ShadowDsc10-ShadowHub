@@ -12,7 +12,9 @@ for 1,115 hubs from 2013 to 2015. The midterm report identifies its source as th
 | [`2_future_work_progress/`](2_future_work_progress/) | Earlier modelling work and its data (`kaggle_modelling/`), and the first version of the midterm report (`midterm_v0_archive/`) | Kept for reference |
 
 **Before quoting a B50 result,** read [`3_endsem/docs/B50_PROVENANCE.md`](3_endsem/docs/B50_PROVENANCE.md). Sales from the test
-periods helped choose part of its design, so its gains may be optimistic.
+periods helped choose part of its design, so its gains may be optimistic. Compared like for like with the audited blend (both
+trained on every origin), B50's mean RMSLE on development folds 1-4 is 0.1060 against 0.1119, 5.3% lower
+([`3_endsem/protocol_check/`](3_endsem/protocol_check/)).
 
 B50's saved-model rebuild is complete: its 12 R1 models reproduce the forecast locally, without retraining. This packages the
 chosen recipe; it does not establish a new accuracy result. For the final checks and the work still assigned to the team, see

@@ -12,14 +12,14 @@ B50 is our final forecaster. It's the equal log-space blend of two forecasts, wi
 | **R1** (`final_b50/`) | Six LightGBM models with 135 features | 35% |
 | | Six embedding networks | 15% |
 
-We fixed the 50/50 split before scoring the blend and didn't try any other. R1's 70/30 split came from the study below and
-wasn't tuned on this project's folds.
+We fixed the 50/50 split before scoring the blend and didn't try any other. R1's 70/30 split came from the study below; it
+wasn't tuned on this project's folds, although one of that study's validation windows (27 Apr-13 Jun 2015) overlaps fold 4 by date (see the limitation below).
 
 ## Where R1's design came from
 R1 uses the recipe from our own study of the **public Rossmann Store Sales data**. The midterm report identifies that data as
 the source of our files. All 970,379 rows of `orders_train.csv` match its rows up to 19 Jun 2015. That study credits two
-published sources for its ideas: a first-place write-up (G. Jacobusse) and entity embeddings (Guo and Berkhahn,
-arXiv:1604.06737). Its network follows a method described by github.com/qclijun/rossmann-kaggle-udacity, without using that
+published sources for its ideas: a published solution write-up (G. Jacobusse) and entity embeddings (Guo and Berkhahn,
+arXiv:1604.06737). Its network follows a method described by the qclijun Rossmann entity-embedding project on GitHub, without using that
 project's code or predictions.
 
 For R1, we set the horizon to 42 days, used forecast origins 14 days apart and trained on squared error of log1p orders. We
@@ -44,27 +44,44 @@ test results.** The audited blend was frozen on 26 Nov 2026, two days before tha
 We set these rules after seeing R1 on folds 2-4, but before scoring R1 on folds 1 and 5 or scoring B50 at all. The gains are
 measured against the audited blend. `code/b50_audit.py` recomputes them from the saved forecasts.
 
-| Check | Needed | B50 | R1 |
-|---|---|---|---|
-| Fold 5 (summer 2014), days with sales | at least +0.0012 | +0.0071 | +0.0111 |
-| Fold 5, all rows | above 0 | +0.0035 | +0.0051 |
-| Ordinary days: mean gain over five folds | above 0 | +0.0053 | +0.0051 |
-| Ordinary days: folds improved | at least 3 | 5 | 4 |
-| Fold 1, all rows | no worse than -0.0020 | +0.0087 | +0.0124 |
-| Folds 2-4, mean gain on all rows | at least +0.0020 | +0.0066 | +0.0077 |
+**Like for like (4 Dec 2026).** The audited forecasts used in the first scoring came from trees trained without the last six
+weeks of origins (the early-stopping holdout was purged even with fixed rounds), while R1 and the final retrain use every origin.
+We reran the audited trees the production way (the frozen `final_retrain.py`, 5 folds x 3 seeds, same recipe `hp17`, same
+TabPFN-TS mix of 0.2), rescored B50, and changed no weight or rule. B50 still passes all six checks
+(`protocol_check/b50_checks_reported_vs_prod.json`). The B50 column below shows both scorings; the R1 column is as first scored,
+except that R1's ordinary-day gain is +0.0050 like for like.
+
+| Check | Needed | B50, first scoring | B50, like for like | R1, first scoring |
+|---|---|---|---|---|
+| Fold 5 (summer 2014), days with sales | at least +0.0012 | +0.0071 | +0.0064 | +0.0111 |
+| Fold 5, all rows | above 0 | +0.0035 | +0.0030 | +0.0051 |
+| Ordinary days: mean gain over five folds | above 0 | +0.0053 | +0.0045 | +0.0051 |
+| Ordinary days: folds improved | at least 3 | 5 | 4 | 4 |
+| Fold 1, all rows | no worse than -0.0020 | +0.0087 | +0.0104 | +0.0124 |
+| Folds 2-4, mean gain on all rows | at least +0.0020 | +0.0066 | +0.0045 | +0.0077 |
 
 Ordinary days are open days with sales. They leave out Carnival, the period around Easter and dates within 3 days of a public
 holiday. Both candidates passed. The rule chose B50 unless R1's mean gain on ordinary days was at least 0.0010 higher, and it
-wasn't. R1 has the lower mean RMSLE over the five folds (0.1169, against 0.1186 for B50). But on ordinary days in fold 2, it's
-0.0103 worse than the audited blend.
+wasn't: R1's gain minus B50's is +0.0005 like for like (it was -0.0002 in the first scoring). R1 alone has the lower mean RMSLE (0.1040 against
+0.1060 for B50 on folds 1-4; 0.1169 against 0.1187 over five folds). We kept B50 because R1 is the half whose design was partly
+chosen with test-period sales and because the preset rule chose B50. On ordinary days in fold 2, R1 is 0.0089 worse than the
+audited blend (0.0103 in the first scoring). B50 beats the audited blend on all five folds (all rows), and improves ordinary days
+on 4 of 5 folds (fold 2: -0.0026 like for like).
 
 ## Mean development RMSLE, folds 1-4 (all rows)
 
 | Model | RMSLE |
 |---|---|
 | Earlier three-model blend | 0.1250 |
-| Audited blend | 0.1129 |
-| **B50** | **0.1057** (6.3% lower than the audited blend, with the limitation above) |
+| Audited blend, frozen 26 Nov (trees trained without the last six weeks of origins) | 0.1129 |
+| Audited blend, trees retrained on every origin (like for like with R1) | 0.1119 |
+| R1 alone | 0.1040 |
+| **B50** (with the audited blend retrained like for like) | **0.1060** (5.3% lower than the audited blend, 3.9% on ordinary days; with the limitation above) |
+
+History: B50 was first scored as 0.1057 against 0.1129 (6.3% lower) because the audited trees were trained without the last six
+weeks of origins, while R1 used every origin. The like-for-like numbers above replace that comparison; the source files are in
+`protocol_check/`. Per fold (audited -> B50, all rows): 1: 0.1326 -> 0.1223; 2: 0.1135 -> 0.1089; 3: 0.1039 -> 0.0985;
+4: 0.0974 -> 0.0942; 5: 0.1727 -> 0.1697. On the matched window (9 May-19 Jun, fold 4) the audited blend scores 0.0974 and B50 0.0942.
 
 ## What the data analysis does and doesn't support
 The midterm found that the promotion lift falls from 60% on Monday to 22% on Friday. In the audited LightGBM models, the hub x

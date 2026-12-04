@@ -1,0 +1,361 @@
+// End-term deck for CSE558, group DSC 10: 9 rubric slides (+ cover and backup), IIIT-Delhi theme.
+// Every number comes from 3_endsem/results/, 3_endsem/protocol_check/ or report/main.pdf (see docs/PRESENTATION_BRIEF.md).
+// Build:  NODE_PATH=<dir with pptxgenjs, jszip> node build_deck.js   (then: python make_pdf.py)
+"use strict";
+const path = require("path");
+const pptxgen = require("pptxgenjs");
+const { applyTheme } = require(process.env.APPLY_THEME);
+
+const HERE = __dirname;
+const FIG = (f) => path.join(HERE, "..", "figures", f);
+const ASSET = (f) => path.join(HERE, "assets", f);
+const OUT = path.join(HERE, "DSC10_endterm.pptx");
+
+const THEME = {
+  name: "IIIT-Delhi DSC10",
+  headFontFace: "Calibri",
+  bodyFontFace: "Calibri",
+  colors: {
+    dk1: "333333", lt1: "FFFFFF", dk2: "1E5B57", lt2: "EFF6F6",
+    accent1: "1F8A84", accent2: "3FADA8", accent3: "808080", accent4: "C77800", accent5: "CFE6E4", accent6: "4D4D4D",
+    hlink: "1F8A84", folHlink: "1E5B57",
+  },
+};
+const HEX = { teal: "1F8A84", logo: "3FADA8", dark: "1E5B57", tint: "EFF6F6", line: "D3E3E1", grey: "666666",
+              soft: "9A9A9A", ink: "333333", amber: "C77800", amberTint: "FBF2E3", white: "FFFFFF", rule: "DADADA" };
+
+const pres = new pptxgen();
+pres.layout = "LAYOUT_WIDE";            // 13.333 x 7.5 in
+pres.title = "Smaller data, same forecast: coresets and B50 (DSC 10)";
+pres.author = "Group DSC 10";
+pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
+const C = pres.SchemeColor;
+
+// ------------------------------------------------------------------ layouts
+pres.defineSlideMaster({
+  title: "COVER",
+  background: { color: HEX.logo },
+  objects: [
+    { image: { x: 7.95, y: 2.85, w: 5.38, h: 4.65, path: ASSET("motif_white.png"), sizing: { type: "crop", w: 5.38, h: 4.65 } } },
+    { image: { x: 0.7, y: 5.85, w: 1.3, h: 0.65, path: ASSET("iiitd_insignia_white.png") } },
+    { text: { text: "INDRAPRASTHA INSTITUTE of INFORMATION TECHNOLOGY DELHI",
+              options: { x: 0.7, y: 6.55, w: 6.0, h: 0.35, fontSize: 10, bold: true, color: HEX.white, margin: 0, charSpacing: 1 } } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 0.65, w: 10.8, h: 1.75, fontSize: 34, bold: true,
+                                color: HEX.white, valign: "top", align: "left", margin: 0 }, text: "" } },
+  ],
+});
+pres.defineSlideMaster({
+  title: "CONTENT",
+  background: { color: HEX.white },
+  objects: [
+    { image: { x: 10.55, y: 5.35, w: 2.78, h: 2.15, path: ASSET("motif_teal.png"), sizing: { type: "crop", w: 2.78, h: 2.15 } } },
+    { image: { x: 11.78, y: 0.42, w: 0.96, h: 0.48, path: FIG("iiitd_insignia.png") } },
+    { line: { x: 0.6, y: 1.18, w: 12.13, h: 0, line: { color: HEX.rule, width: 0.75 } } },
+    { text: { text: "DSC 10  ·  Smaller data, same forecast  ·  CSE558 End-term, Monsoon 2026",
+              options: { x: 1.3, y: 7.02, w: 8.0, h: 0.3, fontSize: 10, color: HEX.soft, margin: 0 } } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.36, w: 10.95, h: 0.75, fontSize: 28, bold: true,
+                                color: HEX.dark, valign: "middle", align: "left", margin: 0 }, text: "" } },
+  ],
+});
+
+// ------------------------------------------------------------------ helpers
+let objCount = 0;
+const name = (p) => `${p}_${++objCount}`;
+
+function card(s, x, y, w, h, opt = {}) {
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.06, objectName: name("card"),
+    fill: { color: opt.fill || HEX.tint }, line: { color: opt.line || HEX.line, width: 0.75 } });
+}
+function text(s, t, x, y, w, h, opt = {}) {
+  s.addText(t, { x, y, w, h, isTextBox: true, margin: opt.margin ?? 0, fontSize: opt.size || 14, color: opt.color || HEX.ink,
+    bold: !!opt.bold, italic: !!opt.italic, align: opt.align || "left", valign: opt.valign || "top",
+    paraSpaceAfter: opt.after ?? 4, objectName: name("text"), fontFace: opt.font, breakLine: false, fit: "none" });
+}
+function headed(s, x, y, w, h, head, body, opt = {}) {
+  card(s, x, y, w, h, opt);
+  text(s, head, x + 0.2, y + 0.14, w - 0.4, 0.34, { size: 15, bold: true, color: opt.headColor || HEX.dark });
+  text(s, body, x + 0.2, y + 0.5, w - 0.4, h - 0.62, { size: opt.size || 13, color: HEX.ink });
+}
+function darkBar(s, x, y, w, h, label, body) {
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.05, fill: { color: HEX.dark }, line: { color: HEX.dark }, objectName: name("bar") });
+  text(s, [{ text: label + "  ", options: { bold: true } }, { text: body }], x + 0.25, y, w - 0.5, h, { size: 15, color: HEX.white, valign: "middle" });
+}
+function stat(s, x, y, w, big, label, opt = {}) {
+  text(s, big, x, y, w, 0.75, { size: opt.size || 40, bold: true, color: opt.color || HEX.teal });
+  text(s, label, x, y + 0.78, w, 0.6, { size: 12, color: HEX.grey });
+}
+function source(s, t) { text(s, "Source: " + t, 0.6, 6.66, 9.6, 0.28, { size: 10, color: HEX.soft, italic: true }); }
+function figure(s, file, x, y, w, aspect, alt) {
+  s.addImage({ path: file, x, y, w, h: w / aspect, altText: alt, objectName: name("figure") });
+}
+function circleNum(s, x, y, n) {
+  s.addShape(pres.shapes.OVAL, { x, y, w: 0.46, h: 0.46, fill: { color: HEX.teal }, line: { color: HEX.teal }, objectName: name("num") });
+  text(s, String(n), x, y, 0.46, 0.46, { size: 16, bold: true, color: HEX.white, align: "center", valign: "middle" });
+}
+function table(s, rows, x, y, w, colW, opt = {}) {
+  const head = rows[0].map((c) => ({ text: c, options: { bold: true, color: HEX.white, fill: { color: HEX.logo }, fontSize: opt.head || 12 } }));
+  const body = rows.slice(1).map((r, i) => r.map((c) => {
+    const hi = opt.highlight === i;
+    return { text: c, options: { fontSize: opt.size || 13, color: hi ? HEX.dark : HEX.ink, bold: hi, fill: { color: hi ? "DCEFED" : HEX.white } } };
+  }));
+  s.addTable([head, ...body], { x, y, w, colW, border: { type: "solid", pt: 0.5, color: HEX.line }, margin: 0.06,
+    valign: "middle", rowH: opt.rowH || 0.38, objectName: name("table"), autoPage: false });
+}
+let slideNo = 0;
+function contentSlide(title, notes, label) {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: currentSection });
+  s.addText(title, { placeholder: "title" });
+  if (notes) s.addNotes(notes);
+  const tag = label || `${++slideNo} / 9`;   // the nine rubric slides are numbered 1-9; backup slides carry B1-B3
+  text(s, tag, 0.6, 7.02, 0.65, 0.3, { size: 10, bold: true, color: HEX.teal });
+  return s;
+}
+let currentSection = "Cover";
+
+// ------------------------------------------------------------------ cover (number 0, not counted)
+pres.addSection({ title: "Cover" });
+{
+  const s = pres.addSlide({ masterName: "COVER", sectionTitle: "Cover" });
+  s.addText("Smaller data, same forecast: coresets for 42-day hub demand, and a blended forecaster", { placeholder: "title" });
+  text(s, "CSE558 Data Science  ·  End-Term Project Presentation  ·  Monsoon 2026", 0.7, 2.62, 9.5, 0.4, { size: 16, color: HEX.white });
+  text(s, "Group DSC 10", 0.7, 3.25, 5, 0.4, { size: 20, bold: true, color: HEX.white });
+  s.addShape(pres.shapes.LINE, { x: 0.7, y: 3.72, w: 6.4, h: 0, line: { color: HEX.white, width: 0.75 }, objectName: name("rule") });
+  const team = [["Manya Chaturvedi", "2023312"], ["Kush Tokas", "2023296"], ["Akash Adur", "2024053"], ["Anusha Rana", "2023114"], ["Sanjeev", "2023483"]];
+  team.forEach(([n, r], i) => {
+    text(s, n, 0.7, 3.85 + i * 0.36, 4.0, 0.34, { size: 14, color: HEX.white });
+    text(s, r, 4.9, 3.85 + i * 0.36, 2.2, 0.34, { size: 14, color: HEX.white });
+  });
+  s.addNotes("Introduce the group. Two tracks: Track A is the course rubric (coresets for a fixed LightGBM), Track B is the forecaster we submit (B50). 7 minutes, 9 slides.");
+}
+
+// ------------------------------------------------------------------ 1. data and problem
+pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
+{
+  const s = contentSlide("1,115 hubs, 42 days ahead, one fixed time split",
+    "Each row is one hub on one future day, seen from a forecast origin. Features use history up to the origin only, plus flags the business knows in advance: open days, promotions, holidays. We split once by time and never move the split. The last origin before the test window (27 Mar, labels 28 Mar to 8 May) is held out only to choose the number of rounds; the test window is 9 May to 19 Jun. The test window is also one of our development folds; we re-took every model decision without it, and none changed.");
+  stat(s, 0.6, 1.45, 2.6, "1,115", "retail hubs, daily orders\n1 Jan 2013 – 19 Jun 2015");
+  stat(s, 3.45, 1.45, 2.4, "42 days", "forecast horizon from\neach origin");
+  stat(s, 6.15, 1.45, 3.6, "387.7 M", "cells after encoding:\n1,133,640 rows × 342 columns");
+  // timeline of the fixed split
+  const ty = 3.35, x0 = 0.6, x1 = 12.73, total = x1 - x0;
+  const seg = [[0.68, "Training labels  ·  Jan 2013 – 27 Mar 2015", HEX.teal, HEX.white],
+               [0.15, "Tuning holdout\n28 Mar – 8 May", "B7DCD9", HEX.dark],
+               [0.17, "Test: 9 May – 19 Jun\n46,830 rows", HEX.dark, HEX.white]];
+  let cx = x0;
+  seg.forEach(([frac, label, fill, col]) => {
+    const w = total * frac - 0.04;
+    s.addShape(pres.shapes.RECTANGLE, { x: cx, y: ty, w, h: 0.78, fill: { color: fill }, line: { color: fill }, objectName: name("seg") });
+    text(s, label, cx + 0.12, ty, w - 0.2, 0.78, { size: 13, bold: true, color: col, valign: "middle" });
+    cx += total * frac;
+  });
+  text(s, "Fixed once, before any end-term run; every method and every repeat uses this split. Test rows are only scored.", 0.6, 4.2, 11.0, 0.3, { size: 12, color: HEX.grey, italic: true });
+  darkBar(s, 0.6, 4.75, 7.3, 1.05, "Problem", "For each hub, predict log(1 + orders) on each of the next 42 days after a forecast origin. Metric: RMSLE, lower is better.");
+  headed(s, 8.15, 4.75, 4.58, 1.75, "Why a log target and a time split", "Volumes are skewed and errors are relative. A random split would leak the future into training.", { size: 13 });
+  source(s, "report §1; results/leakage_check_without_fold4.csv");
+}
+
+// ------------------------------------------------------------------ 2. model
+{
+  const s = contentSlide("LightGBM is our x*: 36% lower test RMSLE than ridge",
+    "Demand depends on interactions such as weekday by promotion by hub, and trees learn them without hand-made products. Ridge is our second model because coreset theory is exact for it, so it checks our implementation. Our midterm found the promotion lift drops from 60% on Monday to 22% on Friday, which fits how much these trees use weekday and promotion together. On the right: the hub by weekday by promotion profile carries 46% of the split gain, recent rolling levels 22%, the promotion calendar 8%. Gain is not causal, and correlated columns share credit.");
+  table(s, [["Full model, test split", "RMSLE", "excl. open-0", "R² (log)", "Fit time"],
+            ["LightGBM x*", "0.1022", "0.0932", "0.9992", "59.7 s"],
+            ["Ridge", "0.1592", "0.1539", "0.9980", "4.3 s"]], 0.6, 1.5, 6.6, [2.2, 1.0, 1.25, 1.05, 1.1], { highlight: 0, rowH: 0.42 });
+  headed(s, 0.6, 3.05, 3.2, 1.75, "Why trees", "A hub's day is mostly \"this hub, this weekday, with or without a promotion\", scaled by its recent level.");
+  headed(s, 4.0, 3.05, 3.2, 1.75, "Why ridge too", "Coreset theory is exact for ridge, so it tests our implementation.");
+  headed(s, 0.6, 5.0, 6.6, 1.45, "Link to our midterm", "Promotion lift falls from 60% on Monday to 22% on Friday: weekday and promotion must be modelled together.");
+  figure(s, FIG("fig_feature_groups.png"), 7.55, 1.5, 5.18, 1.636, "Share of split gain by feature group");
+  text(s, "Split gain by feature group: hub × weekday × promotion 46%, rolling levels 22%, promotion calendar 8%", 7.55, 4.75, 5.18, 0.6, { size: 12, color: HEX.grey });
+  source(s, "results/endterm_run1_results.csv, results/feature_group_importance.csv");
+}
+
+// ------------------------------------------------------------------ 3. sampling + plot 1
+{
+  const s = contentSlide("The coreset beats uniform at every size from 5k to 200k rows",
+    "We sample rows with probability proportional to a sensitivity: rows that cheap models fit badly, such as event days, hubs after a gap or promotion jumps, are drawn more often and down-weighted. That suits this data, because the error sits on few days: the 10 worst of 168 forecast days carry 28% of the squared error. At 2k rows it ties: a tree with min child 80 cannot use the weights at that size. A Gaussian sketch doesn't apply, because trees split on original columns.");
+  figure(s, FIG("fig_plot1_rows.png"), 0.6, 1.4, 8.7, 2.31, "Plot 1: test RMSLE vs summary size");
+  headed(s, 9.55, 1.4, 3.18, 1.2, "What we sample", "Rows; all 342 columns kept.");
+  headed(s, 9.55, 2.75, 3.18, 1.35, "Methods", "Uniform (baseline), hub-stratified, sensitivity coreset.");
+  headed(s, 9.55, 4.25, 3.18, 1.35, "Sizes", "2k to 200k rows, 5 repeats, median with min–max band.");
+  card(s, 0.6, 5.35, 2.85, 1.15, { fill: "DCEFED" });
+  text(s, [{ text: "0.1070", options: { bold: true, color: HEX.teal, fontSize: 24 } }, { text: "  vs  " }, { text: "0.1102", options: { bold: true, color: HEX.grey, fontSize: 24 } }], 0.8, 5.42, 2.6, 0.5, { size: 14 });
+  text(s, "coreset vs uniform at 50k rows (full data 0.1022)", 0.8, 5.95, 2.55, 0.5, { size: 11, color: HEX.grey });
+  headed(s, 3.65, 5.35, 2.85, 1.15, "Why it suits our data", "10 of 168 forecast days carry 28% of the squared error.", { size: 12 });
+  headed(s, 6.7, 5.35, 2.6, 1.15, "Columns too", "40 importance columns 0.1102 vs 40 random 0.1770.", { size: 12 });
+  source(s, "report Table 2; results/endterm_run1_results.csv");
+}
+
+// ------------------------------------------------------------------ 4. time
+{
+  const s = contentSlide("50k coreset rows: 2.75× faster end to end, build included",
+    "Speed-up is T_full divided by T_build plus T_train, with T_full = 59.7 seconds. Uniform is faster because it has no build, but it is less accurate: to match the coreset at 50k, uniform needs 100k to 200k rows. The timings come from a shared server; the ratios are stable, and an exclusive rerun is still pending.");
+  figure(s, FIG("fig_plot2_time.png"), 0.6, 1.4, 7.1, 2.398, "Plot 2: training time vs summary size");
+  darkBar(s, 0.6, 4.55, 7.1, 0.7, "Speed-up", "= T_full ÷ (T_build + T_train),   T_full = 59.7 s");
+  text(s, "Uniform has no build step, so it is faster, but it needs 100k–200k rows to match the coreset at 50k.", 0.6, 5.42, 7.1, 0.6, { size: 13, color: HEX.ink });
+  table(s, [["m", "T_build", "T_train", "RMSLE", "Speed-up", "Uniform"],
+            ["10k", "10.2 s", "7.4 s", "0.1170", "3.25×", "8.09×"],
+            ["25k", "10.2 s", "9.5 s", "0.1108", "3.05×", "6.28×"],
+            ["50k", "10.2 s", "11.4 s", "0.1070", "2.75×", "5.18×"],
+            ["100k", "10.2 s", "14.0 s", "0.1058", "2.45×", "4.39×"],
+            ["200k", "10.2 s", "21.8 s", "0.1045", "1.85×", "1.63×"]], 7.95, 1.45, 4.78, [0.62, 0.8, 0.8, 0.86, 0.86, 0.84], { highlight: 2, rowH: 0.44, size: 13 });
+  card(s, 7.95, 4.75, 4.78, 0.95, { fill: HEX.amberTint, line: "EBD3A8" });
+  text(s, "Timings come from a shared server; ratios are stable, an exclusive rerun is pending.", 8.15, 4.82, 4.4, 0.8, { size: 12, color: HEX.amber, valign: "middle" });
+  source(s, "results/endterm_run1_speedup.csv");
+}
+
+// ------------------------------------------------------------------ 5. coreset 1/3
+pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
+{
+  const s = contentSlide("How the coreset is built: five rough models, then sensitivities",
+    "Five cheap LightGBMs on 20k uniform rows give five rough answers. Each row's sensitivity is its worst share of the loss across them, plus 1 over n so every row stays reachable. Because we divide by the sum of losses, S must lie between 2 and 6, and a unit test enforces that. The histogram shows a long tail: a few rows are up to about 250 times more important than uniform. For trees there is no epsilon guarantee, so we call it sensitivity-motivated importance sampling.");
+  const steps = [["Rough models", "5 LightGBMs on 20k uniform rows (5 seeds). Roughness α_max = F(x̃)/opt = 2.45."],
+                 ["Sensitivity", "s_i = max_t [ f_i(x̃_t) / F(P,w,x̃_t) + 1/n ],  n = 1,133,640. Total S = 2.47, inside [2, 6]."],
+                 ["Sample and weight", "p_i = s_i / S,  w_i = 1 / (m p_i). Train the same model on the weighted coreset to get y*."]];
+  steps.forEach(([h, b], i) => {
+    const x = 0.6 + i * 4.1;
+    card(s, x, 1.45, 3.9, 1.85);
+    circleNum(s, x + 0.2, 1.6, i + 1);
+    text(s, h, x + 0.8, 1.62, 2.9, 0.42, { size: 16, bold: true, color: HEX.dark, valign: "middle" });
+    text(s, b, x + 0.2, 2.15, 3.5, 1.1, { size: 13 });
+  });
+  figure(s, ASSET("hist_sensitivity_teal.png"), 0.6, 3.5, 8.0, 2.625, "Histogram of s_i / S, log x-axis");
+  headed(s, 8.85, 3.5, 3.88, 1.35, "A long tail", "A few rows are up to about 250× more important than uniform.");
+  headed(s, 8.85, 5.0, 3.88, 1.35, "Ridge, for comparison", "S = 2.12, α_max = 1.01.");
+  source(s, "results/endterm_run1_slopes_and_S.txt; report §5");
+}
+
+// ------------------------------------------------------------------ 6. coreset 2/3
+{
+  const s = contentSlide("The coreset closes the gap faster and stays closer to x*",
+    "Plot 3 is the training gap the guarantee bounds; the coreset is lower at every mid size. Plot 4 does not go to zero, because its denominator is x*'s training loss: the full model itself has a ratio of 1.17. Both methods approach that floor, and the coreset approaches it faster. Trees have no parameters to compare, so Plot 5 uses the test-prediction vector, as the rubric allows.");
+  figure(s, FIG("fig_plot345_lgbm.png"), 0.6, 1.4, 9.1, 2.375, "Plots 3, 4 and 5 for LightGBM");
+  headed(s, 10.25, 1.4, 2.48, 3.95, "Slopes (log–log)", "Plot 3: −0.59 coreset vs −0.48 uniform.\n\nPlot 5: −0.19.\n\nRatio Plot 5 / Plot 3 = 0.33 (no guarantee for trees).", { size: 13 });
+  const chips = [["Plot 3 · train gap", "0.373", "0.557"], ["Plot 4 · test gap", "1.38", "1.52"], ["Plot 5 · distance to x*", "0.0049", "0.0056"]];
+  chips.forEach(([h, a, b], i) => {
+    const x = 0.6 + i * 3.17;
+    card(s, x, 5.62, 3.0, 0.92, { fill: "DCEFED" });
+    text(s, h, x + 0.18, 5.67, 2.7, 0.3, { size: 12, color: HEX.grey });
+    text(s, [{ text: a, options: { bold: true, color: HEX.teal } }, { text: "  vs  ", options: { color: HEX.grey, fontSize: 13 } }, { text: b, options: { bold: true, color: HEX.grey } }], x + 0.18, 5.97, 2.7, 0.5, { size: 20 });
+  });
+  text(s, "At m = 50k, coreset vs uniform. Plot 4's floor is 1.17 (the full model's own ratio).", 0.6, 5.3, 9.4, 0.25, { size: 12, color: HEX.grey, italic: true });
+  source(s, "report §5; results/endterm_run1_results.csv");
+}
+
+// ------------------------------------------------------------------ 7. coreset 3/3
+{
+  const s = contentSlide("Ridge confirms the theory; where sampling doesn't pay, we say so",
+    "This is the check that our implementation is right, and the honest limit: for a cheap convex model, sampling saves nothing. For ridge the slope ratio of Plot 5 to Plot 3 is 0.66, close to the 0.5 that theory predicts. But ridge's test error is the same for every method, and building the coreset takes longer than fitting the full model.");
+  figure(s, FIG("fig_plot345_ridge.png"), 0.6, 1.4, 7.6, 2.503, "Plots 3, 4 and 5 for ridge");
+  headed(s, 8.45, 1.4, 4.28, 1.55, "Theory check (ridge)", "Slope ratio Plot 5 / Plot 3 = 0.66, against about 0.5 predicted (loss gap ε gives a parameter gap √ε).");
+  headed(s, 8.45, 3.1, 4.28, 1.55, "No saving for ridge", "Build 18.6 s is slower than the full fit (4.3 s); test error is the same for every method (0.159–0.166).", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber });
+  headed(s, 8.45, 4.8, 4.28, 1.4, "LightGBM at 2k rows", "The coreset ties uniform: min child 80 can't use the weights at that size.", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber });
+  darkBar(s, 0.6, 4.65, 7.6, 1.0, "Takeaway", "The theory holds where it applies; for a cheap convex model we would not sample at all.");
+  source(s, "report §5; results/endterm_run1_slopes_and_S.txt");
+}
+
+// ------------------------------------------------------------------ 8. conclusion
+{
+  const s = contentSlide("Use m = 50,000 rows with the sensitivity coreset",
+    "4.4% of the rows, a third of the time, and the error rises by 0.0048. Uniform at the same size is faster but 0.0032 worse, and it needs two to four times as many rows to match the coreset. For ridge we would not sample at all.");
+  const big = [["4.4%", "of the training rows\n(50,000 of 1,133,640)"], ["+0.0048", "test RMSLE\n(0.1022 → 0.1070)"],
+               ["2.75×", "faster end to end\n(59.7 s → 21.6 s, build included)"], ["0.0032", "better than uniform\nat the same 50k rows"]];
+  big.forEach(([b, l], i) => {
+    const x = 0.6 + i * 3.08;
+    card(s, x, 1.5, 2.9, 2.1, { fill: i === 3 ? "DCEFED" : HEX.tint });
+    stat(s, x + 0.25, 1.68, 2.5, b, l, { size: 40 });
+  });
+  table(s, [["Metric", "Full model", "Coreset, m = 50k", "Change"],
+            ["Test RMSLE", "0.1022", "0.1070", "+0.0048"],
+            ["R² (log)", "0.9992", "above 0.998", "–"],
+            ["End-to-end time", "59.7 s", "21.6 s", "2.75× faster"]], 0.6, 3.95, 7.6, [2.1, 1.7, 2.1, 1.7], { rowH: 0.44 });
+  headed(s, 8.45, 3.95, 4.28, 1.15, "Against uniform", "Uniform needs 2–4× as many rows to match the coreset's error.");
+  headed(s, 8.45, 5.25, 4.28, 1.15, "For ridge", "Don't sample: the full fit is already faster.");
+  source(s, "report §10; results/endterm_run1_speedup.csv");
+}
+
+// ------------------------------------------------------------------ 9. B50
+pres.addSection({ title: "Beyond the rubric" }); currentSection = "Beyond the rubric";
+{
+  const s = contentSlide("Beyond the rubric: B50 cuts development error by 5.3%",
+    "The coreset study kept one model fixed. Here we improve the forecaster itself. B50 averages, in log space, our audited blend (tuned LightGBM plus TabPFN-TS, a pretrained model that reads each hub's history) and R1 (LightGBM plus embedding networks). On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0942. Across four development folds, compared like for like, B50 is 5.3% below the audited blend. These are development results: R1's design was partly chosen using test-period sales in our Rossmann study, so the gain may be optimistic. The saved models reproduce the forecast locally.");
+  card(s, 0.6, 1.45, 6.1, 2.35);
+  text(s, "The B50 equation  (z = log(1 + ŷ), closed days = 0)", 0.8, 1.55, 5.8, 0.34, { size: 13, bold: true, color: HEX.dark });
+  const eq = (parts, y) => text(s, parts, 0.8, y, 5.8, 0.42, { size: 17 });
+  eq([{ text: "z", options: { italic: true } }, { text: "B50", options: { subscript: true } }, { text: " = 0.5 · " }, { text: "z", options: { italic: true } }, { text: "A", options: { subscript: true } }, { text: " + 0.5 · " }, { text: "z", options: { italic: true } }, { text: "R1", options: { subscript: true } }], 2.0);
+  eq([{ text: "z", options: { italic: true } }, { text: "A", options: { subscript: true } }, { text: " = 0.8 · avg(tuned LightGBM) + 0.2 · TabPFN-TS" }], 2.5);
+  eq([{ text: "z", options: { italic: true } }, { text: "R1", options: { subscript: true } }, { text: " = 0.7 · avg(6 LightGBM) + 0.3 · avg(6 nets)" }], 3.0);
+  // shares as a 100% bar
+  const shares = [[0.40, "tuned LightGBM", HEX.teal], [0.10, "TabPFN-TS", "6BC0BB"], [0.35, "R1 trees", HEX.dark], [0.15, "R1 nets", HEX.grey]];
+  let bx = 0.6;
+  shares.forEach(([f, l, c]) => {
+    const w = 6.1 * f - 0.03;
+    s.addShape(pres.shapes.RECTANGLE, { x: bx, y: 3.98, w, h: 0.48, fill: { color: c }, line: { color: c }, objectName: name("share") });
+    text(s, `${Math.round(f * 100)}%`, bx, 3.98, w, 0.48, { size: 13, bold: true, color: HEX.white, align: "center", valign: "middle" });
+    bx += 6.1 * f;
+  });
+  let kx = 0.6;
+  shares.forEach(([f, l, c]) => {
+    s.addShape(pres.shapes.RECTANGLE, { x: kx, y: 4.62, w: 0.16, h: 0.16, fill: { color: c }, line: { color: c }, objectName: name("key") });
+    text(s, l, kx + 0.22, 4.55, 1.35, 0.3, { size: 11, color: HEX.grey });
+    kx += 1.55;
+  });
+  headed(s, 0.6, 5.05, 6.1, 1.45, "What supports it", "Midterm: promotion lift 60% Mon vs 22% Fri. In the trees, hub × weekday × promotion profiles carry 46% of split gain.", { size: 13 });
+  table(s, [["Model", "9 May–19 Jun", "Mean, folds 1–4"],
+            ["Track A: full cs02", "0.1022", "–"],
+            ["Track A: 50k coreset", "0.1070", "–"],
+            ["Audited blend", "0.0974", "0.1119"],
+            ["B50 (submitted)", "0.0942", "0.1060"]], 6.95, 1.45, 5.78, [2.5, 1.6, 1.68], { highlight: 3, rowH: 0.46 });
+  card(s, 6.95, 4.05, 5.78, 1.3, { fill: HEX.amberTint, line: "EBD3A8" });
+  text(s, "Development results, like for like (audited trees trained on every origin). R1's design was partly chosen with test-period sales, so the gain may be optimistic (report §6).", 7.15, 4.12, 5.4, 1.15, { size: 12, color: HEX.amber, valign: "middle" });
+  text(s, "Compare within a column: the first is one window, the second a four-fold average.", 6.95, 5.5, 5.78, 0.6, { size: 12, color: HEX.grey, italic: true });
+  source(s, "protocol_check/prodprotocol_fold_scores.csv; results/endterm_run1_results.csv; report §6");
+}
+
+// ------------------------------------------------------------------ backup
+pres.addSection({ title: "Backup" }); currentSection = "Backup";
+{
+  const s = pres.addSlide({ masterName: "COVER", sectionTitle: "Backup" });
+  s.addText("Backup slides", { placeholder: "title" });
+  text(s, "B1 Leakage check  ·  B2 B50 fold by fold  ·  B3 What we tried", 0.7, 2.2, 9.5, 0.4, { size: 16, color: HEX.white });
+}
+{
+  const s = contentSlide("B1 · Without the test window, no decision changes",
+    "Fold 4 is also the end-term test window. Its scores were part of earlier recipe decisions, so we re-took every decision without fold 4. None changes. We still call 0.1022 a development-fold result, not an untouched holdout.", "B1");
+  table(s, [["Decision", "Rule", "With fold 4", "Without fold 4", "Same?"],
+            ["x* recipe: cs02 over base", "folds 2–4", "adopt, gain 0.0093", "adopt, gain 0.0119", "Yes"],
+            ["hp17 alone", "gate", "fail, gain 0.0019", "fail, gain 0.0025", "Yes"],
+            ["hp17 + TabPFN-TS, w = 0.2", "gate", "pass, gain 0.0045", "pass, gain 0.0050", "Yes"],
+            ["TabPFN-TS weight", "keep 0.2 unless a rival wins by > noise", "0.2 (best rival +0.0007)", "0.2 (best rival +0.0006)", "Yes"]],
+        0.6, 1.5, 12.13, [3.2, 3.0, 2.3, 2.6, 1.03], { rowH: 0.55, size: 13 });
+  text(s, "This check covers Track A and the audited blend. It does not cover R1's design history (see B2).", 0.6, 4.6, 12, 0.4, { size: 13, color: HEX.grey, italic: true });
+  source(s, "results/leakage_check_without_fold4.csv");
+}
+{
+  const s = contentSlide("B2 · B50 fold by fold, like for like",
+    "We first scored B50 against audited forecasts whose trees had been trained without the last six weeks of origins. Retrained the same way as R1, the audited blend improves from 0.1129 to 0.1119, and B50's gain falls from 6.3% to 5.3%. B50 still passes every check and is still chosen over R1: R1 alone has the lower mean, but it carries the design contamination, and our preset rule picked B50 unless R1 gained 0.0010 more on ordinary days; it gained 0.0005 more.", "B2");
+  table(s, [["Fold", "Audited", "R1", "B50"],
+            ["1: Jan–Feb 2015", "0.1326", "0.1178", "0.1223"],
+            ["2: Feb–Mar 2015", "0.1135", "0.1092", "0.1089"],
+            ["3: Mar–May 2015", "0.1039", "0.0959", "0.0985"],
+            ["4: May–Jun 2015", "0.0974", "0.0932", "0.0942"],
+            ["Mean, folds 1–4", "0.1119", "0.1040", "0.1060"],
+            ["5: summer 2014", "0.1727", "0.1687", "0.1697"]], 0.6, 1.5, 6.6, [2.4, 1.4, 1.4, 1.4], { highlight: 4, rowH: 0.48 });
+  headed(s, 7.45, 1.5, 5.28, 1.6, "Like for like", "First scoring: 0.1129 → 0.1057 (6.3%). With the audited trees retrained on every origin: 0.1119 → 0.1060 (5.3%; 3.9% on ordinary days).");
+  headed(s, 7.45, 3.25, 5.28, 1.6, "Why B50, not R1 alone", "R1 has the lower mean, but its design was partly chosen with test-period sales. The preset rule needed R1 to gain 0.0010 more on ordinary days; it gained 0.0005.");
+  headed(s, 7.45, 5.0, 5.28, 1.3, "Checks", "B50 passes all six development checks, like for like.", { size: 13 });
+  source(s, "protocol_check/README.md, prodprotocol_fold_scores.csv, b50_checks_reported_vs_prod.json");
+}
+{
+  const s = contentSlide("B3 · What we tried: what we kept, and the honest failures",
+    "About 125 variants were scored on the same folds, so every best result carries some selection luck. The gate needed a mean gain of at least 0.0024 on folds 2 to 4, twice the seed-to-seed noise of 0.0012.", "B3");
+  headed(s, 0.6, 1.5, 5.9, 4.9, "What we kept", "Feature fraction 0.2 + row bagging: 0.1312 → 0.1190\n\nSeed averaging in log space: −0.0017\n\nTuned hp17 trees: +0.0019 alone, below the gate; kept inside the blend\n\nhp17 + TabPFN-TS at weight 0.2: +0.0045 over cs02, passed the gate", { size: 14 });
+  headed(s, 6.75, 1.5, 5.98, 4.9, "Tried and not adopted", "Targets: level, offset, recency weights, Tweedie, calibration\n\nModels: CatBoost, 3-model blend, NNLS weights, MLP embeddings, Chronos-2, TiDE, NHITS\n\nStructure: horizon-block models, per-format models, dense origins, regime experts, hurdle model\n\nSearches: 80 Optuna trials +0.0004; 5 finalists +0.0001 to +0.0007 (below the 0.0012 noise)", { fill: "F6F6F6", line: "E2E2E2", headColor: HEX.grey, size: 13 });
+  source(s, "results/experiment_ledger.md; results/hp_search_20configs.csv; results/g6c_pooled_80_trials.csv");
+}
+
+// ------------------------------------------------------------------ write
+(async () => {
+  await pres.writeFile({ fileName: OUT });
+  await applyTheme(OUT, THEME);
+  console.log("wrote", OUT);
+})();

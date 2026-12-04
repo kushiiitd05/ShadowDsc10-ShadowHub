@@ -1,6 +1,7 @@
 # Team handover: finish the CSE558 end-term (group DSC 10)
 
-Paste this whole file into your agent, or read it yourself, before touching anything. State as of **30 Nov 2026**. The
+Paste this whole file into your agent, or read it yourself, before touching anything. State as of **30 Nov 2026**, updated **4 Dec 2026** (like-for-like B50 numbers, the corrected Track A split, and a deck
+built in `3_endsem/slides/`). The
 repository is `github.com/kushiiitd05/ShadowDsc10-ShadowHub`, and everything for the end-term is in `3_endsem/` on `main`.
 
 **Deadlines:** submission **8 Dec 2026**. Presentations **9-10 Dec 2026**: 7 minutes of talk, then 3 minutes of
@@ -37,7 +38,11 @@ questions, with 6-9 slides.
 - **The last-slide evidence.** `docs/MODEL_EVIDENCE.md` gives the supporting EDA, a comparison on matching dates and rows,
   and the exact squared-error identity for the blend. Keep these model improvements on slide 9.
 - **Final status and teammate message.** `docs/FINAL_CHECKLIST.md` records the technical checks and the tasks already left to
-  the team. The slide plan is complete; the actual deck remains the teammates' task.
+  the team. The slide plan is complete, and a deck has been built from it in `3_endsem/slides/` (`DSC10_endterm.pptx` and
+  `.pdf`); the teammates review it.
+- **Like-for-like check (4 Dec).** `protocol_check/` rescored B50 against the audited blend with the audited trees retrained
+  on every origin, as R1 and the final retrain are. The gain is 5.3% (it was first scored as 6.3% with different training
+  protocols); B50 still passes every check. Read `protocol_check/README.md`; quote only the like-for-like numbers.
 
 ## 2. Read in this order
 0. `docs/B50_PROVENANCE.md`. **Read this before quoting any B50 number.**
@@ -49,8 +54,9 @@ questions, with 6-9 slides.
 ## 3. The model in one paragraph (say it the same way everywhere)
 
 **Track A, the rubric.**
-- $x^\*$ is LightGBM `cs02`, trained on a fixed time split: train = labels up to 8 May 2015; test = 9 May-19 Jun 2015
-  (46,830 rows, labelled).
+- $x^\*$ is LightGBM `cs02`, trained on a fixed time split: train = every origin whose 42-day label window ends on or before 27 Mar 2015
+  (the 27 Mar origin, labels 28 Mar-8 May, is a training-only holdout used once to set the number of rounds and ridge's
+  lambda; origins overlapping it are purged); test = 9 May-19 Jun 2015 (46,830 rows, labelled).
 - Ridge is the second model.
 - The sensitivity coreset at 50k rows gives 0.1070 against 0.1102 for uniform and 0.1022 for the full model. It is 2.75x
   faster.
@@ -61,7 +67,9 @@ questions, with 6-9 slides.
     0.10 each). It gains +0.0045 over `cs02` on folds 2-4 and passes a gate fixed in advance, also with fold 4 removed.
   - R1 is six LightGBM models (70%) and six embedding networks (30%). Its recipe comes from our own study of the public
     Rossmann data, the source of this dataset. We retrained it on the supplied files.
-- Mean RMSLE on folds 1-4: earlier blend 0.1250, audited blend 0.1129, **B50 0.1057**.
+- Mean RMSLE on folds 1-4, like for like (audited trees retrained on every origin): audited blend 0.1119, R1 alone 0.1040,
+  **B50 0.1060** (5.3% lower than the audited blend). Earlier blend 0.1250. History: first scored as 0.1129 -> 0.1057 (6.3%),
+  with audited trees trained without the last six weeks of origins.
 - **On slide 9:** use the short footer, "Development results; methods and validation: report §6." The spoken script covers the
   changes, scores and supporting evidence. Read `docs/B50_PROVENANCE.md` for the full design-selection history and questions.
 - We report no score for 20 Jun-31 Jul 2015.
@@ -75,11 +83,14 @@ questions, with 6-9 slides.
 | "No labels, so no test score" | "We report no score for this window" | The supplied files have no labels, but the public source does |
 | Never mention Rossmann | Name Rossmann as the data source and the source of R1's recipe | We need to credit the source and explain the limit |
 | `cs02` and ridge for the coresets | No change | R1's design isn't independent of the end-term test |
+| Train = labels up to 8 May 2015 | Train = every origin whose label window ends on or before 27 Mar 2015; the 27 Mar origin is a training-only holdout | That is what `endterm_exp.py` does; the test window (9 May-19 Jun) is unchanged |
+| B50 0.1057 vs audited 0.1129 (6.3%) | B50 0.1060 vs audited 0.1119 (5.3%), like for like | The first scoring compared two training protocols; see `protocol_check/` |
+| "B50 is better in all five folds" | B50 beats the audited blend on all five folds; R1 alone has the lower mean (0.1040 vs 0.1060 on folds 1-4) | We keep B50 because R1 carries the design contamination and the preset rule chose B50 |
 
 ## 4. What is left, and who
 | # | Task | Owner | How |
 |---|---|---|---|
-| 1 | Build the deck (9 slides) | teammates | follow `docs/PRESENTATION_BRIEF.md` exactly; figures from `figures/*.png`; numbers only from `results/` or the report |
+| 1 | Review the deck built in `3_endsem/slides/` (9 slides) | teammates | check it against `docs/PRESENTATION_BRIEF.md`; figures from `figures/*.png`; numbers only from `results/`, `protocol_check/` or the report |
 | 2 | Contribution lines in the report header (4 members) | each member | edit the table in `report/main.tex` (about line 130), rebuild with `cd report && tectonic main.tex`, then regenerate the manifest (section 5) |
 | 3 | Exclusive-server timing rerun, 1-2 Dec | Kush (server access) | rerun the end-term timing on an idle server; if done, update Plot 2, the speed-up table, report section 4 and slides 4 and 8 |
 | 4 | Rehearse with a timer (7:00) and the question sheet | all | brief, sections 1 and 4 |

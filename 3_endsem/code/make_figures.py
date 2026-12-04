@@ -18,8 +18,9 @@ import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RES, FIG = ROOT / "results", ROOT / "figures"
-INK, GREY, SOFT, RULE = "#0E1116", "#4A515E", "#878E9A", "#D8DCE2"
-ULTRA, AMBER = "#1B36C4", "#C77800"
+# IIIT-Delhi palette: logo teal #3FADA8 (deepened to #1F8A84 so lines and text keep contrast on white) and the logo greys.
+INK, GREY, SOFT, RULE = "#333333", "#666666", "#9A9A9A", "#DADADA"
+ULTRA, AMBER = "#1F8A84", "#C77800"   # ULTRA = our method (teal); AMBER = limits and losses only
 METHOD_STYLE = {
     "uniform": dict(color=GREY, marker="o", ls="-", label="uniform"),
     "hub_stratified": dict(color=SOFT, marker="s", ls="--", label="hub-stratified"),
@@ -233,9 +234,11 @@ def fig_model_ladder() -> None:
     f = f[f["arm"] == "3seed"].sort_values("fold")
     b50 = pd.read_csv(RES / "b50_fold_scores.csv").query("rows == 'all_rows'")[["fold", "b50"]]
     f = f.merge(b50, on="fold", how="left", validate="one_to_one")
-    models = (("cs02_all", "cs02 baseline (x* recipe family)", GREY, "o", "-"),
-              ("candidate_all", "audited blend (hp17 + TabPFN-TS)", SOFT, "s", "--"),
-              ("b50", "B50, final (gain may be optimistic)", ULTRA, "D", "-"))
+    # like-for-like: audited trees retrained on every origin, as R1 and the final retrain are (protocol_check/README.md)
+    pc = pd.read_csv(ROOT / "protocol_check" / "prodprotocol_fold_scores.csv").query("rows == 'all_rows'")
+    f = f.merge(pc[["fold", "audited_prod", "b50_prod"]], on="fold", how="left", validate="one_to_one")
+    models = (("audited_prod", "audited blend (hp17 + TabPFN-TS)", GREY, "s", "--"),
+              ("b50_prod", "B50, final (gain may be optimistic)", ULTRA, "D", "-"))
     fig, axes = plt.subplots(1, 2, figsize=(5.2, 2.3), gridspec_kw={"width_ratios": [4, 1.3]})
     for col, lab, c, mk, ls in models:
         a = f[f["fold"] <= 4]
@@ -291,7 +294,7 @@ def fig_pipeline() -> None:
     _arrow(ax, 0.12, 0.51, 0.145, 0.51)
     ax.text(0.33, 0.955, "TRACK A  -  end-term rubric (coreset study)", fontsize=6.8, color=ULTRA, weight="bold")
     ax.text(0.33, 0.425, "TRACK B  -  the forecaster we submit", fontsize=6.8, color=INK, weight="bold")
-    top = (("Fixed split\ntrain: labels to 8 May 2015\ntest: 9 May-19 Jun 2015\n46,830 rows", GREY),
+    top = (("Fixed split\ntrain: labels to 27 Mar 2015\n(holdout to 8 May: tuning)\ntest: 9 May-19 Jun 2015\n46,830 rows", GREY),
            ("x* = LightGBM cs02\n1.13M rows x 342 cols\nsecond model: ridge\nsame settings on all", ULTRA),
            ("Coreset\n5 rough models ->\nsensitivities s_i ->\nm rows, w = 1/(m p_i)", ULTRA),
            ("Plots 1-5, time\nm = 50k: 0.1070\n(uniform 0.1102)\n2.75x faster", ULTRA))

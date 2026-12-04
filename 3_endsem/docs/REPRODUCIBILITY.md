@@ -89,7 +89,7 @@ exactly (Level 0 and Level 1). For bit-identical refits, add `deterministic=True
 
 ## Wording scan
 ```bash
-grep -rniE "state of the art|leaderboard|public score|rank(ed|ing)" report README.md docs notebook
+grep -rniE "state of the art|leaderboard|public score|rank(ed|ing)|kaggle|first-place|winner" report README.md docs notebook
 ```
 Review every hit: the prohibition lists and audit descriptions can mention excluded claims, but no project result should
 make one. The report's wording-audit row also describes these exclusions. Files under `code/` that ran on the server retain

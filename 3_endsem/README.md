@@ -12,7 +12,8 @@ Course: CSE558 Data Science, IIIT-Delhi, Monsoon 2026. Dataset: the Shadow Hub d
 | Re-run the audited blend and rebuild its forecast (about 10 s) | [`notebook/02_run_frozen_forecaster.ipynb`](notebook/02_run_frozen_forecaster.ipynb) |
 | Rebuild the final B50 forecast, without PyTorch | [`notebook/03_run_b50_forecaster.ipynb`](notebook/03_run_b50_forecaster.ipynb) |
 | See how B50 was built, and its limits | [`docs/B50_PROVENANCE.md`](docs/B50_PROVENANCE.md) |
-| Build the slides | [`docs/PRESENTATION_BRIEF.md`](docs/PRESENTATION_BRIEF.md) (9 slides, slide by slide, with the reasoning) |
+| See the like-for-like B50 vs audited-blend check (4 Dec) | [`protocol_check/README.md`](protocol_check/README.md) |
+| Build or review the slides | [`docs/PRESENTATION_BRIEF.md`](docs/PRESENTATION_BRIEF.md) (9 slides, slide by slide, with the reasoning); the deck is in `slides/` (`DSC10_endterm.pptx` and `.pdf`) once built |
 | Explain the last slide with evidence | [`docs/MODEL_EVIDENCE.md`](docs/MODEL_EVIDENCE.md) |
 | Check what is finished and what the team still needs to do | [`docs/FINAL_CHECKLIST.md`](docs/FINAL_CHECKLIST.md) |
 | Take over the remaining work | [`docs/TEAM_HANDOVER.md`](docs/TEAM_HANDOVER.md) |
@@ -46,6 +47,7 @@ training loss and no rows to weight. The rubric also needs the same model refitt
 | [`code/`](code/) | All code: end-term experiments, coreset, model training, TabPFN-TS member, final retrain, sanity checks, audit, leakage check, figures |
 | [`final_b50/`](final_b50/) | **Final B50 forecast**, R1's 12 saved models, their inputs, and a manifest with SHA-256 |
 | [`docs/B50_PROVENANCE.md`](docs/B50_PROVENANCE.md) | How B50 was built, its checks, and why its gains may be optimistic |
+| [`protocol_check/`](protocol_check/) | The like-for-like rescore of B50 vs the audited blend (audited trees retrained on every origin, as R1 and the final retrain are): scores, checks, derived numbers and the logs. Source of the 0.1119 / 0.1060 / 5.3% figures |
 | [`final/`](final/) | Audited blend: three LightGBM boosters (gzip), their exact input matrix (`forecast_matrix_open.parquet`), the forecast file, a manifest with SHA-256, the freeze record and the checks |
 | [`docs/PRESENTATION_BRIEF.md`](docs/PRESENTATION_BRIEF.md) | 7-minute, 9-slide plan: the claim, figure, notation, script and reasoning per slide, plus a question sheet |
 | [`docs/TEAM_HANDOVER.md`](docs/TEAM_HANDOVER.md) | What is done, what is left, who did what, and the files to read |
@@ -66,7 +68,7 @@ training loss and no rows to weight. The rubric also needs the same model refitt
 | Slope ratio Plot 5 / Plot 3 | 0.66 ridge (theory about 0.5), 0.33 LightGBM (no guarantee for trees) |
 | Features the trees use (split gain) | hub x weekday x promotion profile 46%, rolling order windows 22%, promotion calendar 8% |
 | Fold 4 = end-term test window | Track A and audited-blend decisions re-taken without fold 4: none changes (`results/leakage_check_without_fold4.csv`). This check does not cover R1's design history |
-| **B50 vs audited blend, mean RMSLE on folds 1-4** | **0.1129 -> 0.1057** (6.3% lower). The gain may be optimistic because test-period sales helped choose R1's design (`results/b50_fold_scores.csv`) |
+| **B50 vs audited blend, mean RMSLE on folds 1-4, like for like** | **0.1119 -> 0.1060** (5.3% lower; 3.9% on ordinary days). R1 alone is 0.1040. The gain may be optimistic because test-period sales helped choose R1's design (`protocol_check/prodprotocol_mean_f1-4.csv`). First scored as 0.1129 -> 0.1057 (6.3%), with audited trees trained without the last six weeks of origins (`results/b50_fold_scores.csv`) |
 | Audited blend vs like-for-like baseline | +0.0045 RMSLE on development folds 2-4 (each seed 0.0046-0.0047); passes every gate condition, also without fold 4 |
 
 ## Frozen protocol (fixed before scoring)
@@ -74,6 +76,7 @@ training loss and no rows to weight. The rubric also needs the same model refitt
 - **Seeds:** 20260807, 20260808, 20260809. Noise floor: 0.0012 (seed-to-seed).
 - **Gate:** folds 2-4 mean gain >= 0.0024; >= 2 of 3 folds improve; same sign on all seeds; holds without open-zero rows; fold 5 checked.
 - **End-term:**
+  - Split: train = every origin whose 42-day label window ends on or before 27 Mar 2015; test = 9 May-19 Jun 2015 (46,830 rows). The origin of 27 Mar (labels 28 Mar-8 May) is a training-only holdout, used once to set x\*'s number of rounds and ridge's lambda; origins overlapping it are purged.
   - Identical model settings at every summary size.
   - 5 repeats with new seeds; medians with min-max bands; uniform on every plot.
   - Test rows are never used for fitting, sampling probabilities or column choice.
@@ -105,6 +108,8 @@ The heavy steps (origin tables, 260 end-term fits, TabPFN-TS, final retrain) nee
 | `artifacts/rehearsal_*` | two rehearsal retrains on the real path (365-day input; mix input), kept as fallbacks |
 | `final/` | the audited blend, unchanged since 26 Nov |
 | `final_b50/` | the final B50 forecast and R1's models |
+| `protocol_check/` | the like-for-like rescore of B50 vs the audited blend (4 Dec 2026) |
+| `slides/` | the end-term deck (`DSC10_endterm.pptx` and `.pdf`) once built |
 | `figures/`, `report/`, `notebook/`, `docs/` | as named |
 
 ## Limits we state with every result
