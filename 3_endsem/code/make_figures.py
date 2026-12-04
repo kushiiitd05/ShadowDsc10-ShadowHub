@@ -294,7 +294,7 @@ def fig_pipeline() -> None:
     _arrow(ax, 0.12, 0.51, 0.145, 0.51)
     ax.text(0.33, 0.955, "TRACK A  -  end-term rubric (coreset study)", fontsize=6.8, color=ULTRA, weight="bold")
     ax.text(0.33, 0.425, "TRACK B  -  the forecaster we submit", fontsize=6.8, color=INK, weight="bold")
-    top = (("Fixed split\ntrain: labels to 8 May 2015\ntest: 9 May-19 Jun 2015\n46,830 rows", GREY),
+    top = (("Fixed split\ntrain: labels to 27 Mar 2015\n(holdout to 8 May: tuning)\ntest: 9 May-19 Jun 2015\n46,830 rows", GREY),
            ("x* = LightGBM cs02\n1.13M rows x 342 cols\nsecond model: ridge\nsame settings on all", ULTRA),
            ("Coreset\n5 rough models ->\nsensitivities s_i ->\nm rows, w = 1/(m p_i)", ULTRA),
            ("Plots 1-5, time\nm = 50k: 0.1070\n(uniform 0.1102)\n2.75x faster", ULTRA))

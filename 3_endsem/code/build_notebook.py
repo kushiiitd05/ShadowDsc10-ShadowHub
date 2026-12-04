@@ -185,6 +185,16 @@ display(b50_table.round(4))
 first4 = b50_table[(b50_table.rows == 'all_rows') & (b50_table.fold <= 4)]
 print('mean RMSLE on folds 1-4:', first4[['audited', 'r1', 'b50']].mean().round(4).to_dict())
 print(json.dumps(b50_audit.checks(b50_table)['b50'], indent=1))"""),
+    md("""### 9b. Like for like: the audited trees trained on every origin
+The table above is the first scoring. Its audited forecasts came from trees trained without the last six weeks of origins
+(the early-stopping holdout was purged even with fixed rounds), while R1 used every origin. `protocol_check/` reran the
+audited trees the production way (the frozen `final_retrain.py`, 5 folds x 3 seeds). These are the numbers the report and
+slides quote: audited 0.1119, B50 0.1060 on folds 1-4, a 5.3% gain; B50 still passes every check."""),
+    code("""pc = ROOT / 'protocol_check'
+display(pd.read_csv(pc / 'prodprotocol_mean_f1-4.csv'))   # 5 decimals as saved; the report rounds the unrounded values to 4
+lfl = pd.read_csv(pc / 'prodprotocol_fold_scores.csv')
+display(lfl[lfl.rows == 'all_rows'][['fold', 'audited', 'audited_prod', 'r1', 'b50', 'b50_prod']])
+print(json.dumps(json.loads((pc / 'b50_checks_reported_vs_prod.json').read_text())['audited_prod'], indent=1))"""),
     md("## 10. The audited blend's frozen files"),
     code("""man = json.loads((FIN / 'final_manifest.json').read_text())
 run = man['_run']
