@@ -2,7 +2,8 @@
 
 Use this for slide 9 and its questions. Slides 1–8 stay on the coreset study. The measured improvement is real in the saved
 development forecasts; its size may be optimistic because test-period sales helped select R1's design. Read
-[B50_PROVENANCE.md](B50_PROVENANCE.md) with these numbers.
+[B50_PROVENANCE.md](B50_PROVENANCE.md) with these numbers. Every B50-versus-audited number below is like for like: the audited
+trees are retrained on every origin, as R1 and the final retrain are (`../protocol_check/`, 4 Dec 2026).
 
 ## What changed
 
@@ -25,7 +26,7 @@ final comparison measures the whole pipeline. It cannot assign a separate gain t
 | Promotion lift is about 60% on Monday and 22% on Friday | `1_midterm/results/desc_weekday_lift.csv`: 59.97% and 22.23% across 1,115 hubs | Weekday and promotion interact. Both pipelines already model that interaction; it is not a newly discovered B50 feature |
 | Hub × weekday × promotion profiles carry 46.32% of split gain; order rolling windows carry 22.45% | `results/feature_group_importance.csv`, read from the audited `hp17` trees | Hub-specific patterns and recent demand levels matter to the fitted trees. Split gain is not causal evidence |
 | The 115 session-related columns carry 2.53% of split gain | The same feature-group table | Many columns contribute little individually. This supports testing regularization and column sampling; it does not justify deleting those columns, and the pruning experiment failed |
-| Ten of 168 development days carry 28% of squared error | `results/experiment_ledger.md`, section D | Check ordinary days as well as event days. B50's ordinary-day gain is positive on all five folds, with a mean gain of 0.00527 (`results/b50_checks.json`) |
+| Ten of 168 development days carry 28% of squared error | `results/experiment_ledger.md`, section D | Check ordinary days as well as event days. Like for like, B50's ordinary-day gain is positive on 4 of 5 folds (fold 2: -0.0026), with a mean gain of 0.0045 (`protocol_check/b50_checks_reported_vs_prod.json`). In the first scoring it was positive on all five, mean 0.00527 (`results/b50_checks.json`) |
 
 These findings help explain which patterns the models represent and why we checked different day types. They did not select
 R1's recipe. Its design came from the separate Rossmann study, as the provenance record explains.
@@ -38,21 +39,30 @@ For **9 May–19 Jun 2015**, all rows, 46,830 observations:
 |---|---|---|
 | Full Track A `cs02` | 0.1022 | `results/endterm_run1_results.csv`, `lgbm/full` |
 | Track A 50k sensitivity coreset, median of five repeats | 0.1070 | Same file, `lgbm/sensitivity`, `m=50000` |
-| Audited blend | 0.0999 | `results/b50_fold_scores.csv`, all rows, fold 4 |
-| B50 | 0.0951 | Same row |
+| Audited blend, trees retrained on every origin | 0.0974 | `protocol_check/prodprotocol_fold_scores.csv`, all rows, fold 4 |
+| B50 | 0.0942 | Same row |
 
 This compares complete forecasting pipelines on matching dates. It is not a controlled ablation: training recipes differ,
-and fold 4 participated in development. R1's design also has the provenance limitation above.
+and fold 4 participated in development. R1's design also has the provenance limitation above. History: the first scoring gave
+0.0999 and 0.0951 on this window, with audited trees trained without the last six weeks of origins
+(`results/b50_fold_scores.csv`).
 
 For the **macro average over development folds 1–4**, use a separate comparison:
 
-$$\overline{\mathrm{RMSLE}}_{A}=0.11287475,\qquad
-\overline{\mathrm{RMSLE}}_{B50}=0.10573925.$$
+$$\overline{\mathrm{RMSLE}}_{A}=0.1118825,\qquad
+\overline{\mathrm{RMSLE}}_{B50}=0.1059575.$$
 
-$$\frac{0.11287475-0.10573925}{0.11287475}\times100=6.32\%.$$
+$$\frac{0.1118825-0.1059575}{0.1118825}\times100=5.30\%.$$
 
-These are averages of four RMSLE values, not a pooled RMSLE. Do not compare the four-fold 0.1057 directly with the single-window
-0.1022. The source is `results/b50_fold_scores.csv`, `rows=all_rows`, `fold<=4`.
+These are averages of four RMSLE values, not a pooled RMSLE. The two means are the averages of the four rounded fold scores
+in `protocol_check/prodprotocol_fold_scores.csv`, `rows=all_rows`, `fold<=4` (audited 0.13265, 0.11355, 0.10394, 0.09739; B50
+0.12229, 0.10890, 0.09848, 0.09416). `protocol_check/prodprotocol_mean_f1-4.csv` gives 0.11188 and 0.10596 and a gain of
+5.29555% from unrounded scores, so we quote 0.1119, 0.1060 and **5.3%**. On ordinary days the gain is 3.9%. Do not compare the
+four-fold 0.1060 directly with the single-window 0.1022.
+
+History: the first scoring compared B50 (mean 0.10573925) with an audited blend whose trees were trained without the last six
+weeks of origins (mean 0.11287475), giving 6.32% (`results/b50_fold_scores.csv`). That compared two training protocols; it is
+kept here only as history. R1 alone averages 0.1040 over folds 1-4, lower than B50's 0.1060.
 
 ## Why averaging can help: an exact identity
 
@@ -73,13 +83,19 @@ $$\mathrm{MSE}_{B50}=\tfrac12\mathrm{MSE}_{A}+\tfrac12\mathrm{MSE}_{R1}
 This guarantees no worse squared log error than the **average of the two members' squared errors** on the same rows. It does
 not guarantee beating the better member. The disagreement term explains why two forecasts can help when their errors differ.
 
-For fold 2, recomputed from `artifacts/oof/b50_f1-5.csv.gz`:
+For fold 2, like for like (`protocol_check/derived_numbers.json`):
 
-$$\mathrm{MSE}_{B50}=0.0124667740-0.0012140005=0.0112527735.$$
+$$\mathrm{MSE}_{B50}=0.0124048408-0.0005457246=0.0118591162.$$
 
-Taking square roots gives RMSLE **0.1061**, versus **0.1141** for the audited blend and **0.1092** for R1. Here B50 beats both.
-Across all four folds, R1 alone has a lower mean than B50; the preset selection rule chose B50 for the ordinary-day consistency
-reported in `results/b50_checks.json`. We do not claim that equal blending always wins.
+Taking square roots gives RMSLE **0.1089**, versus **0.1135** for the audited blend and **0.1092** for R1. Here B50 beats both.
+Across all four folds, R1 alone has a lower mean than B50 (0.1040 vs 0.1060); the preset selection rule chose B50 for the
+ordinary-day consistency in `protocol_check/b50_checks_reported_vs_prod.json` (R1's ordinary-day gain is higher by 0.0005,
+under the 0.0010 rule). We do not claim that equal blending always wins.
+
+The like-for-like fold-2 numbers need the audited trees' production dry-run predictions, which are not stored in this repository
+(`protocol_check/derived_numbers.py` and `combine.py` rebuild them from the dry-run outputs). The snippet below needs only the
+saved forecasts in `artifacts/oof/`, so it reproduces the identity on the **first scoring** (purged audited trees): on fold 2 it
+gives 0.0124667740 - 0.0012140005 = 0.0112527735, RMSLE 0.1061. The algebra is the same.
 
 To reproduce the identity without fitting a model or writing into the frozen evidence folders, run from `3_endsem/`:
 
