@@ -142,8 +142,11 @@ The decision in section 6 is unchanged: **GO**, with the same single condition.
 **This audit covers the audited blend in `final/`, which hasn't changed. It doesn't cover R1, the other half of B50.**
 1. **Decision.** B50 is the chosen final forecaster. B50 is the equal log-space blend of the audited blend and R1.
    This replaces "no further model search" in section 6, but the GO decision still covers only the audited blend.
-2. **Scores.** `code/b50_audit.py` recomputes B50's scores from saved forecasts. Mean RMSLE on folds 1-4 falls from 0.1129 to
-   0.1057. All four B50 rules pass (`results/b50_checks.json`).
+2. **Scores.** `code/b50_audit.py` recomputes B50's scores from saved forecasts. In that first scoring, mean RMSLE on folds 1-4
+   fell from 0.1129 to 0.1057 (6.3%), and all four B50 rules passed (`results/b50_checks.json`). The audited forecasts used there
+   came from trees trained without the last six weeks of origins, while R1 and the final retrain use every origin. Rescored
+   like for like on 4 Dec (audited trees retrained on every origin, 5 folds x 3 seeds), the audited blend scores 0.1119, B50
+   0.1060, a gain of 5.3%; B50 still passes every check and is still chosen over R1 (`protocol_check/`). The GO decision above is unchanged.
 3. **Selection leakage: FOUND AND DISCLOSED.** Sales from the forecast window and the development folds helped choose R1's
    design. B50's gain may be optimistic and isn't an independent test. See `docs/B50_PROVENANCE.md`.
 4. **Saved models.** The retrained R1 gives the same B50 forecast (RMS log difference 1.3e-08). The 12 saved models rebuild
