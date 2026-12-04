@@ -1,0 +1,19 @@
+{
+ "five_fold_mean_all_rows": {
+  "audited_prod": 0.12404,
+  "r1": 0.11694,
+  "b50_prod": 0.1187
+ },
+ "fold2_ordinary_r1_minus_audited_prod": 0.00889,
+ "fold4_all_rows": {
+  "audited_prod": 0.0974,
+  "r1": 0.0932,
+  "b50_prod": 0.0942
+ },
+ "fold2_blend_identity": {
+  "mean_member_mse": 0.0124048408,
+  "disagreement_term": 0.0005457246,
+  "b50_mse": 0.0118591162,
+  "b50_rmsle": 0.1089
+ }
+}
