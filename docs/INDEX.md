@@ -17,6 +17,8 @@
 | `notebook/02_run_frozen_forecaster.ipynb` | Rebuilds the audited blend's forecast |
 | `notebook/03_run_b50_forecaster.ipynb` | Rebuilds the final B50 forecast |
 | `final_b50/` | Final B50 forecast, R1's 12 models and their inputs |
+| `protocol_check/` | Like-for-like rescore of B50 vs the audited blend (4 Dec 2026): scores, checks, derived numbers, logs |
+| `slides/` | The end-term deck (`DSC10_endterm.pptx` and `.pdf`) once built |
 | `final/` | The audited blend's models and forecast |
 | `results/`, `artifacts/`, `figures/` | Scores, saved forecasts and charts |
 
