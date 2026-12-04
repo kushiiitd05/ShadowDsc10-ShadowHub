@@ -101,7 +101,7 @@ Backup slides, shown only if asked:
 - **On the slide:**
   - Shadow Hub data: 1,115 hubs, daily orders, 1 Jan 2013-19 Jun 2015.
   - After encoding: 1,133,640 training rows x 342 columns = 387.7 M cells.
-  - Split, fixed once: train = labels up to 8 May 2015; test = 9 May-19 Jun 2015 (46,830 rows).
+  - Split, fixed once: train = labels up to 27 Mar 2015 (the 27 Mar origin, labels 28 Mar-8 May, is a training-only holdout for rounds and ridge's lambda); test = 9 May-19 Jun 2015 (46,830 rows).
   - Problem: predict $\log(1+y_{h,o+k})$ for $k=1..42$; metric RMSLE.
 - **Say:**
   - "Each row is one hub on one future day, seen from a forecast origin."
@@ -239,38 +239,43 @@ Backup slides, shown only if asked:
   |---|---|---|
   | Track A, full `cs02` | 0.1022 | — |
   | Track A, 50k coreset | 0.1070 | — |
-  | Audited blend | 0.0999 | 0.1129 |
-  | **B50** | **0.0951** | **0.1057** |
+  | Audited blend | 0.0974 | 0.1119 |
+  | **B50** | **0.0942** | **0.1060** |
 
   - Supporting EDA: promotion lift **60% Monday / 22% Friday**; hub × weekday × promotion profiles carry **46% of split gain**.
-  - Accuracy step: tuned trees + history-based TabPFN-TS + R1's trees and embeddings; **6.3% lower** four-fold RMSLE than the audited blend.
+  - Accuracy step: tuned trees + history-based TabPFN-TS + R1's trees and embeddings; **5.3% lower** four-fold RMSLE than the audited blend (like for like).
   - $z_{B50}=0.5z_A+0.5(0.7\bar z_{trees}+0.3\bar z_{nets})$, where $z=\log(1+\hat y)$; closed days = 0.
   - **Small footer:** Development results; methods and validation: report §6.
 - **Say (about 45 s):**
 
   "The coreset study kept one model fixed. Here we improve the forecaster itself. Our EDA supports weekday–promotion
   interactions, already present in that model. B50 adds tuned trees and history-based forecasts, blended with R1's trees and
-  embedding networks. On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0951.
-  Across four development folds, B50 improves on the audited blend by 6.3%. It averages the forecasts in log space, combining
+  embedding networks. On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0942.
+  Across four development folds, B50 improves on the audited blend by 5.3%, both trained the same way. It averages the forecasts in log space, combining
   the models' different predictions. The saved models let us reproduce the forecast locally."
 
 - **How to read the table:** first score column = the same 46,830 dates and rows; second = a macro average over four windows.
   Compare within a column. The 50k score is the median of five repeats. These compare whole pipelines, not isolated changes.
 - **If asked why the blend helps:** with log forecasts $a,r$ and target $z$,
   $\mathrm{MSE}_{B50}=\tfrac12\mathrm{MSE}_A+\tfrac12\mathrm{MSE}_{R1}-\tfrac14\operatorname{mean}(a-r)^2$.
-  On fold 2: $0.0124667740-0.0012140005=0.0112527735$, giving RMSLE 0.1061, below both members (0.1141 and 0.1092).
-  Averaging need not beat the better member; R1 has a lower overall mean, while B50 passed the consistency rule.
+  On fold 2: $0.0124048408-0.0005457246=0.0118591162$, giving RMSLE 0.1089, below the audited blend (0.1135) and just below R1 (0.1092).
+  Averaging need not beat the better member; R1 has a lower overall mean (0.1040 vs 0.1060 on folds 1-4), while B50 passed the consistency rule.
 - **If asked what the EDA proves:** it supports the patterns represented by the model. It does not establish that EDA selected
   R1 or that any one feature caused the gain. The recipe's source and limits are in `docs/B50_PROVENANCE.md`.
 - **If asked for fold scores** (audited blend -> B50):
 
   | Fold | 1 | 2 | 3 | 4 | 5 |
   |---|---|---|---|---|---|
-  | RMSLE | 0.1302 -> 0.1216 | 0.1141 -> 0.1061 | 0.1073 -> 0.1002 | 0.0999 -> 0.0951 | 0.1737 -> 0.1702 |
+  | RMSLE | 0.1326 -> 0.1223 | 0.1135 -> 0.1089 | 0.1039 -> 0.0985 | 0.0974 -> 0.0942 | 0.1727 -> 0.1697 |
+
+  The audited blend here uses trees trained on every origin, as R1 and the final retrain are (like for like). R1 alone: 0.1178, 0.1092,
+  0.0959, 0.0932, 0.1687. We first scored the pair as 0.1129 -> 0.1057 (6.3%) with audited trees trained without the last six weeks of
+  origins; keep that only as history (`protocol_check/README.md`).
 
 - **Why not coreset it:** section 0, point 6.
 - **Source:** `results/endterm_run1_results.csv`, `results/b50_fold_scores.csv`, `results/b50_checks.json`,
-  `results/feature_group_importance.csv`, `../1_midterm/results/desc_weekday_lift.csv`, `docs/MODEL_EVIDENCE.md`.
+  `results/feature_group_importance.csv`, `../1_midterm/results/desc_weekday_lift.csv`, `docs/MODEL_EVIDENCE.md`. The like-for-like
+  audited and B50 numbers on this slide come from `protocol_check/prodprotocol_fold_scores.csv` and `protocol_check/prodprotocol_mean_f1-4.csv`.
 
 ## 4. Question sheet (answers are in the report, section 8, and section 0 above)
 
@@ -286,8 +291,8 @@ Backup slides, shown only if asked:
 | Did the EDA lead to B50? | No. It supports modelling weekday and promotion together, but R1's recipe came from the Rossmann study. |
 | Why 50/50? | We fixed it before scoring the blend and didn't try any other split. |
 | Why was B50 rebuilt? | To save its 12 R1 models and reproduce the forecast locally. It retained the recipe and closely matched the earlier predictions; it did not create another accuracy gain or remove the design-selection limit. |
-| Can we compare 0.1022 and 0.1057? | No: one is a single-window result, the other a four-window average. On the same May-to-June window, compare 0.1022 with B50's 0.0951. These are development results from different pipelines. |
-| Why not R1 alone? | R1 has a better average over the five folds (0.1169 vs 0.1186). But on ordinary days in fold 2, it's 0.0103 worse than the audited blend. B50 is better in all five folds, and our rule chose it. |
+| Can we compare 0.1022 and 0.1060? | No: one is a single-window result, the other a four-window average. On the same May-to-June window, compare 0.1022 with B50's 0.0942. These are development results from different pipelines. |
+| Why not R1 alone? | R1 alone has the lower average (0.1040 vs 0.1060 on folds 1-4; 0.1169 vs 0.1187 over five folds). B50 beats the audited blend on all five folds (all rows). We still chose B50: R1 is the half whose design was partly chosen with test-period sales, and our preset rule picked B50 unless R1's ordinary-day gain was at least 0.0010 higher (it was 0.0005 higher). On ordinary days in fold 2, R1 is 0.0089 worse than the audited blend. |
 | Is this state of the art? | We don't claim that. These are our own development scores, not a fair comparison with other work. |
 | Why not coreset the submitted blend? | TabPFN-TS has no training loss or rows to weight. The rubric needs one trainable model refitted on every summary. The end-term test period also helped choose R1's design, so R1 wouldn't be a clean x\*. |
 | Why these features? | Hub x weekday x promotion profile 46% of gain, rolling levels 22%. All are known at the origin. |
@@ -308,5 +313,6 @@ Backup slides, shown only if asked:
 ## 6. Slide style
 - The title is the claim, as a sentence. Use one figure per slide and at most three bullets.
 - Put the source file in small grey text at the bottom.
-- Colours match the figures: ultramarine for our method, grey for uniform or the baseline, amber for limits and losses.
+- Colours match the figures and the report (IIIT-Delhi palette): IIIT-Delhi teal for our method (logo teal #3FADA8; deep teal #1F8A84 for lines and text), grey for uniform or the baseline, amber for limits and losses.
+- The built deck lives in `3_endsem/slides/` (`DSC10_endterm.pptx` and `.pdf`) once it is built; review it against this brief.
 - Numbers on slides use the same rounding as the report: 4 decimals for RMSLE, 2 for speed-ups.
