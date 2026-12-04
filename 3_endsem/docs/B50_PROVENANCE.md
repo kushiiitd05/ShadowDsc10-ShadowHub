@@ -62,7 +62,7 @@ except that R1's ordinary-day gain is +0.0050 like for like.
 
 Ordinary days are open days with sales. They leave out Carnival, the period around Easter and dates within 3 days of a public
 holiday. Both candidates passed. The rule chose B50 unless R1's mean gain on ordinary days was at least 0.0010 higher, and it
-wasn't: the gap is 0.0005 like for like (it was -0.0002 in the first scoring). R1 alone has the lower mean RMSLE (0.1040 against
+wasn't: R1's gain minus B50's is +0.0005 like for like (it was -0.0002 in the first scoring). R1 alone has the lower mean RMSLE (0.1040 against
 0.1060 for B50 on folds 1-4; 0.1169 against 0.1187 over five folds). We kept B50 because R1 is the half whose design was partly
 chosen with test-period sales and because the preset rule chose B50. On ordinary days in fold 2, R1 is 0.0089 worse than the
 audited blend (0.0103 in the first scoring). B50 beats the audited blend on all five folds (all rows), and improves ordinary days
