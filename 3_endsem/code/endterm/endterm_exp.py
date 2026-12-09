@@ -1,7 +1,10 @@
 """End-term experiments: rows (uniform / hub-stratified / sensitivity coreset) and columns (importance / uniform), LightGBM and ridge.
 
 Usage: python endterm_exp.py <proj_root> <out_dir> [--stage rows,cols] [--reps 5] [--n-jobs 16] [--sizes 2000,...]
-Fixed split: P = training origins whose label windows end before fold-4's origin (minus the tuning holdout), test = fold 4.
+                             [--fold 4] [--seed0 20261125] [--fold-dir DIR]
+Fixed split: P = training origins whose label windows end before the test fold's origin (minus the tuning holdout), test = that fold.
+Defaults (fold 4, seed 20261125, the project's folds folder) are the main run. The replication on a window no development decision
+scored uses --fold 6 --seed0 20261209 --fold-dir <folder that holds fold_6_2014-10-03.csv.gz> (see replication.py).
 Loss f_i = squared error on log1p(volume) over open rows with positive volume. Every fit uses the same settings and a fixed
 number of rounds chosen once on the training-only holdout. Weights are normalised to mean 1. Results are appended to results.csv
 (resume-safe: finished keys are skipped).
@@ -10,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -20,10 +24,13 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "improve"))
+sys.path.insert(0, str(HERE.parent / "model"))
 from coreset import (column_importance_subset, hub_stratified_indices, relative_gap, relative_l2, sample_coreset,  # noqa: E402
                      sensitivities, uniform_indices, weighted_ridge)
+from replication import col_seed, rep_seed  # noqa: E402
 
-SEED0 = 20261125
+SEED0 = 20261125   # main run; the replication passes --seed0
+MAIN_FOLD = 4
 SIZES = [2_000, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000]
 COL_SIZES = [10, 20, 40, 80, 160]
 COL_ROWS = 200_000
@@ -34,11 +41,11 @@ ROUGH = dict(learning_rate=0.1, num_leaves=15, min_child_samples=20, colsample_b
 class Data:
     """Training matrix P (open, positive-volume rows), tuning holdout and the fixed test set."""
 
-    def __init__(self, root: Path, n_jobs: int) -> None:
+    def __init__(self, root: Path, n_jobs: int, fold: int = MAIN_FOLD, seed0: int = SEED0, fold_dir: Path | None = None) -> None:
         from exp_runner import prep, prepare_fold
         from src.model_pipeline import CATEGORICAL_COLUMNS
 
-        ctx = prepare_fold(root, 4, SEED0)
+        ctx = prepare_fold(root, fold, seed0, fold_dir)
         self.n_jobs = n_jobs
         feats = [*ctx["columns"], "HubID_TE"]
         cats = set(CATEGORICAL_COLUMNS)
@@ -56,10 +63,21 @@ class Data:
         self.feats = feats
         numeric = [c for c in feats if str(self.x[c].dtype) not in ("category", "object", "string")]
         self.numeric = numeric
-        med = self.x[numeric].median()
-        scale = self.x[numeric].fillna(med).std().replace(0, 1.0)
+        med, scale = ridge_scaling(self.x[numeric])
         self.num = lambda f: ((f[numeric].fillna(med) - med) / scale).to_numpy(np.float32)  # noqa: E731
         self.n = len(self.y)
+
+
+def ridge_scaling(x: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """Median (for filling) and scale (std after filling, 0 -> 1) of each numeric column of the training matrix.
+
+    A column that is entirely missing in the training matrix (e.g. the 728-day lag columns for origins less than two years after the
+    start of the data) has no median and no scale; it contributes 0 (median 0, scale 1) instead of turning the whole design matrix NaN.
+    Columns with at least one value are scaled exactly as before, so the main run is unchanged.
+    """
+    med = x.median().fillna(0.0)
+    scale = x.fillna(med).std().replace(0, 1.0).fillna(1.0)
+    return med, scale
 
 
 def test_metrics(d: Data, pred_open: np.ndarray) -> dict:
@@ -105,31 +123,38 @@ class RidgeModel:
         return self.d.num(frame) @ theta[:-1] + theta[-1]
 
 
-def tune(d: Data, n_jobs: int) -> tuple[int, float]:
+def tune(d: Data, n_jobs: int, seed0: int = SEED0) -> tuple[int, float]:
     """Rounds for LightGBM (early stopping on the training-only holdout) and lambda for ridge (grid on the same holdout)."""
     import lightgbm as lgb
-    m = lgb.LGBMRegressor(n_estimators=1500, random_state=SEED0, n_jobs=n_jobs, verbosity=-1, **LGB)
+    m = lgb.LGBMRegressor(n_estimators=1500, random_state=seed0, n_jobs=n_jobs, verbosity=-1, **LGB)
     m.fit(d.x, d.y, eval_set=[(d.xh, d.yh)], callbacks=[lgb.early_stopping(100, verbose=False)])
     rounds = int(m.best_iteration_ or 1500)
+    return rounds, tune_ridge(d)
+
+
+def tune_ridge(d: Data) -> float:
+    """Ridge lambda by grid on the training-only holdout; refuses a non-finite holdout score instead of silently keeping the default."""
     rr, best = RidgeModel(d, 0.0), (np.inf, 1.0)
     allidx = np.arange(d.n)
     for lam in (1e-4, 1e-3, 1e-2, 1e-1, 1.0):
         rr.lam = lam
         theta = rr.fit(allidx, None, 0)
         score = float(np.mean((rr.predict(theta, d.xh) - d.yh) ** 2))
+        if not np.isfinite(score):
+            raise ValueError(f"ridge holdout score is not finite for lambda={lam}: check the design matrix for all-missing columns")
         best = min(best, (score, lam))
-    return rounds, best[1]
+    return best[1]
 
 
 def mean_loss(model, fitted, frame: pd.DataFrame, y: np.ndarray) -> float:
     return float(np.mean((model.predict(fitted, frame) - y) ** 2))
 
 
-def run_rows(d: Data, model, out: "Writer", reps: int, sizes: list[int], hist_dir: Path) -> None:
+def run_rows(d: Data, model, out: "Writer", reps: int, sizes: list[int], hist_dir: Path, seed0: int = SEED0) -> None:
     allidx = np.arange(d.n)
     if not out.done(model.name, "full", d.n, 0):
         t0 = time.perf_counter()
-        xstar = model.fit(allidx, None, SEED0)
+        xstar = model.fit(allidx, None, seed0)
         t_full = time.perf_counter() - t0
         pt = model.predict(xstar, d.xt)
         out.add(model=model.name, method="full", m=d.n, rep=0, t_train=t_full, t_build=0.0, opt=mean_loss(model, xstar, d.x, d.y),
@@ -141,7 +166,7 @@ def run_rows(d: Data, model, out: "Writer", reps: int, sizes: list[int], hist_di
     opt, ref_test, pt_star = row["opt"], row["test_loss_mean"], np.load(hist_dir / f"xstar_testpred_{model.name}.npy")
     theta_star = np.load(hist_dir / "xstar_theta_ridge.npy") if model.name == "ridge" else None
     for rep in range(reps):
-        seed = SEED0 + 1000 * (rep + 1)
+        seed = rep_seed(seed0, rep)   # seed0 + 1000 * (rep + 1)
         rng = np.random.default_rng(seed)
         s = None
         for method in ("uniform", "hub_stratified", "sensitivity"):
@@ -190,10 +215,10 @@ def run_rows(d: Data, model, out: "Writer", reps: int, sizes: list[int], hist_di
                 out.add(**rec)
 
 
-def run_cols(d: Data, rounds: int, out: "Writer", reps: int) -> None:
+def run_cols(d: Data, rounds: int, out: "Writer", reps: int, seed0: int = SEED0) -> None:
     """Rows held fixed at COL_ROWS uniform draws per repetition; vary the number of kept columns."""
     for rep in range(reps):
-        seed = SEED0 + 5000 * (rep + 1)
+        seed = col_seed(seed0, rep)   # seed0 + 5000 * (rep + 1)
         rng = np.random.default_rng(seed)
         rows = uniform_indices(d.n, COL_ROWS, rng)
         base = LgbModel(d, rounds)
@@ -234,7 +259,7 @@ class Writer:
         print(json.dumps({k: (round(v, 5) if isinstance(v, float) else v) for k, v in row.items()}), flush=True)
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
     ap.add_argument("proj_root", type=Path)
     ap.add_argument("out_dir", type=Path)
@@ -242,28 +267,44 @@ def main() -> int:
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--n-jobs", type=int, default=16)
     ap.add_argument("--sizes", default=",".join(map(str, SIZES)))
-    args = ap.parse_args()
+    ap.add_argument("--fold", type=int, default=MAIN_FOLD, help="test fold (4 = main run, 6 = replication window)")
+    ap.add_argument("--seed0", type=int, default=SEED0, help="base seed; per-repetition seeds are derived from it")
+    ap.add_argument("--fold-dir", type=Path, default=None, help="folder with fold_<n>_*.csv.gz (default <proj_root>/data/processed/folds)")
+    return ap
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     root = args.proj_root.resolve()
     sys.path.insert(0, str(root))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    d = Data(root, args.n_jobs)
+    d = Data(root, args.n_jobs, args.fold, args.seed0, args.fold_dir)
     print(f"data ready: P={d.n} rows, {len(d.feats)} features, test={len(d.actual)} rows, load {time.perf_counter() - t0:.0f}s", flush=True)
     tune_path = args.out_dir / "tuned.json"
     if tune_path.exists():
-        rounds, lam = json.loads(tune_path.read_text())["rounds"], json.loads(tune_path.read_text())["lam"]
+        tuned = json.loads(tune_path.read_text())
+        rounds, lam = tuned["rounds"], tuned["lam"]
+        if lam is None:   # resume: LightGBM rounds already fixed, ridge lambda still to be chosen on the same holdout
+            lam = tune_ridge(d)
+            tune_path.write_text(json.dumps({"rounds": rounds, "lam": lam}))
     else:
-        rounds, lam = tune(d, args.n_jobs)
+        rounds, lam = tune(d, args.n_jobs, args.seed0)
         tune_path.write_text(json.dumps({"rounds": rounds, "lam": lam}))
     print(f"tuned on training holdout: rounds={rounds}, ridge lambda={lam}", flush=True)
+    import lightgbm, sklearn
+    meta = {"fold": args.fold, "seed0": args.seed0, "n_jobs": args.n_jobs, "reps": args.reps, "sizes": args.sizes, "P_rows": d.n, "test_rows": len(d.actual),
+            "n_features": len(d.feats), "rounds": rounds, "lam": lam, "loadavg_at_start": list(os.getloadavg()),
+            "versions": {"python": sys.version.split()[0], "numpy": np.__version__, "pandas": pd.__version__, "lightgbm": lightgbm.__version__, "sklearn": sklearn.__version__}}
+    (args.out_dir / "run_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     out = Writer(args.out_dir / "results.csv")
     sizes = [int(x) for x in args.sizes.split(",")]
     stages = args.stage.split(",")
     if "rows" in stages:
-        run_rows(d, LgbModel(d, rounds), out, args.reps, sizes, args.out_dir)
-        run_rows(d, RidgeModel(d, lam), out, args.reps, sizes, args.out_dir)
+        run_rows(d, LgbModel(d, rounds), out, args.reps, sizes, args.out_dir, args.seed0)
+        run_rows(d, RidgeModel(d, lam), out, args.reps, sizes, args.out_dir, args.seed0)
     if "cols" in stages:
-        run_cols(d, rounds, out, args.reps)
+        run_cols(d, rounds, out, args.reps, args.seed0)
     print("ALL DONE", flush=True)
     return 0
 

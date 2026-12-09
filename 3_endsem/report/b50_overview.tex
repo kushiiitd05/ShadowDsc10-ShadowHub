@@ -1,141 +1,33 @@
-% B50 definition and evidence. Included within Section 6 of main.tex.
-% All performance values come from the saved development results.
-\subsection{What B50 is}
-
-\textbf{B50 is the final forecaster.} It combines two forecasts equally on the log scale: the audited blend, called $A$,
-and the retrained tree--network blend, called R1. Track A still uses \code{cs02} and ridge for its coreset experiments.
-
-\begin{eqbox}
-\textbf{The B50 equation}
-
-Write $z=\log(1+\hat y)$. A bar means the average of the members' log forecasts.
-\[
-\begin{aligned}
-z_A &= 0.8\,\bar z_H+0.2\,z_T,\\
-z_{R1} &= 0.7\,\bar z_L+0.3\,\bar z_N,\\
-\textcolor{ultra}{z_{B50}} &= \textcolor{ultra}{0.5\,z_A+0.5\,z_{R1}}.
-\end{aligned}
-\]
-Return to order volume with
-\[
-\hat y_{B50}=\begin{cases}
-\exp(z_{B50})-1, & \text{open hub-day},\\
-0, & \text{closed hub-day}.
-\end{cases}
-\]
-\end{eqbox}
-
-Here $H$ is the three-seed audited \code{hp17} LightGBM average; $T$ is the equal log mix of TabPFN-TS's 365- and 730-day
-contexts; $L$ and $N$ are R1's six LightGBM models and six embedding networks. Every average above is in log space.
-
-\begin{table}[!htbp]
-\small
-\begin{tabularx}{\linewidth}{@{}Y r@{}}
-\toprule
-\thh{Component} & \thh{Share of B50} \\
-\midrule
-Audited LightGBM: 3 seeds ($H$) & 40\% \\
-TabPFN-TS: 365/730 mix ($T$) & 10\% \\
-R1 LightGBM: 6 seeds ($L$) & 35\% \\
-R1 embedding networks: 6 seeds ($N$) & 15\% \\
-\midrule
-Total & 100\% \\
-\bottomrule
-\end{tabularx}
-\caption{B50 weights on the log scale. Each TabPFN-TS context contributes 5\% of B50. These weights expand the nested equation above.}
-\label{tab:b50-weights}
-\end{table}
-
-\subsection{Results: compare the same window}
-
-For \textbf{9 May--19 Jun 2015}, each forecast covers the same 46{,}830 hub-days. Lower RMSLE is better.
-
-\begin{table}[!htbp]
-\small
-\begin{tabularx}{\linewidth}{@{}Y M@{}}
-\toprule
-\thh{Forecast on 9 May--19 Jun} & \thh{RMSLE} \\
-\midrule
-Track A: full \code{cs02} & 0.1022 \\
-Track A: 50k sensitivity coreset & 0.1070 \\
-Audited blend ($A$) & 0.0974 \\
-\textbf{B50} & \textcolor{ultra}{\textbf{0.0942}} \\
-\bottomrule
-\end{tabularx}
-\caption{Matched-window development comparison of whole pipelines. The coreset value is the median of five repeats.
-$A$ and B50 use the audited trees trained on every origin, as R1 and the final retrain are (like for like; see below).
-Sources: \code{endterm\_run1\_results.csv} and \code{protocol\_check/prodprotocol\_fold\_scores.csv}.}
-\label{tab:b50-window}
-\end{table}
-
-The broader four-fold comparison is separate: the macro-average RMSLE falls from \n{0.1119} for $A$ to \n{0.1060} for B50,
-an improvement of \n{5.3\%} (\n{3.9\%} on ordinary days). This is the mean of four fold scores, not a pooled score or another
-result on the single window above.
-
-\begin{limit}{Like for like}
-Our first B50 scoring compared R1, trained on every origin, with audited forecasts whose trees had been trained without the
-last six weeks of origins (the early-stopping holdout was purged even with fixed rounds). Retrained the production way
-(the frozen \code{final\_retrain.py}, 5 folds $\times$ 3 seeds), $A$ improves from \n{0.1129} to \n{0.1119} and B50's gain falls
-from \n{6.3\%} to \n{5.3\%}. B50 still passes every check below, and is still chosen over R1. Files: \code{protocol\_check/}.
+% Appendix A: B50 and R1, exploratory research (not the submitted model). Included at the end of main.tex.
+% The final model is the audited blend (Section 6 of main.tex). All values come from saved development results.
+\begin{limit}{Exploratory: not independently validated, not the submitted model}
+R1's design was partly chosen using public sales from the forecast window (20 Jun--31 Jul 2015) and from the development
+folds. Retraining R1 on our files cannot remove that. So B50's scores below are \textbf{not independently validated, and we do
+not present them as an improvement}. B50 is kept in the repository for transparency; it was our planned final forecaster
+until 6 Dec 2026 (\code{docs/METHODOLOGY\_FIXES.md}).
 \end{limit}
 
-\begin{table}[!htbp]
-\small
-\begin{tabularx}{\linewidth}{@{}Y M M M@{}}
-\toprule
-\thh{Development fold} & \thh{Audited} & \thh{R1} & \thh{B50} \\
-\midrule
-1: Jan--Feb 2015 & 0.1326 & 0.1178 & 0.1223 \\
-2: Feb--Mar 2015 & 0.1135 & 0.1092 & 0.1089 \\
-3: Mar--May 2015 & 0.1039 & 0.0959 & 0.0985 \\
-4: May--Jun 2015 & 0.0974 & 0.0932 & 0.0942 \\
-\midrule
-\textbf{Mean, folds 1--4} & 0.1119 & 0.1040 & \textcolor{ultra}{\textbf{0.1060}} \\
-5: summer 2014 & 0.1727 & 0.1687 & 0.1697 \\
-\bottomrule
-\end{tabularx}
-\caption{All-row RMSLE, like for like (\code{protocol\_check/prodprotocol\_fold\_scores.csv}; R1 from \code{b50\_fold\_scores.csv}).
-Fold 5 is a separate season-matched diagnostic: 39{,}270 rows from 935 hubs.}
-\label{tab:b50-folds}
-\end{table}
+\subsection{What B50 and R1 are}
 
-\subsection{What supports the blend}
+B50 averages two forecasts equally on the log scale: the audited blend $A$ (Section~6) and R1, six LightGBM models with 135
+features (70\%) and six entity-embedding networks (30\%) [7]; closed hub-days $=0$. With $z=\log(1+\hat y)$,
+$z_{B50}=0.5\,z_A+0.5\,z_{R1}$ and $z_{R1}=0.7\,\bar z_L+0.3\,\bar z_N$ (shares of B50: audited LightGBM 40\%, TabPFN-TS 10\%, R1
+LightGBM 35\%, R1 networks 15\%). The 50/50 split was fixed before B50 was scored. The models and forecast are in
+\code{final\_b50/}; notebook 3 rebuilds it.
 
-\textbf{Patterns in the data.} Promotion lift is about 60\% on Monday and 22\% on Friday. In the audited trees, hub
-$\times$ weekday $\times$ promotion profiles carry 46\% of split gain, and rolling order levels carry 22\%. These findings
-support representing hub-specific interactions and recent demand. They do not isolate the effect of one B50 component or
-establish that EDA selected R1's recipe.
+\subsection{Exploratory scores, like for like}
 
-\textbf{Why averaging can help.} For target $z=\log(1+y)$ and log forecasts $a$ and $r$, the equal blend has squared error
-\[
-\begin{aligned}
-\left(\frac{a+r}{2}-z\right)^2
-&=\frac{(a-z)^2+(r-z)^2}{2}\\
-&\quad-\frac{(a-r)^2}{4}.
-\end{aligned}
-\]
-Its mean squared log error is the average of the members' errors minus a disagreement term. On fold 2 this gives
-\n{0.0124048408} $-$ \n{0.0005457246} $=$ \n{0.0118591162}; taking the square root gives B50's \n{0.1089}, versus
-\n{0.1135} for $A$ and \n{0.1092} for R1 (\code{protocol\_check/derived\_numbers.json}). Averaging need not beat the better member; these saved forecasts show where it did.
+On these saved forecasts, with the audited trees retrained on every origin as R1's are, B50's mean RMSLE on folds 1--4 is 0.1060
+against 0.1119 for the audited blend (5.3\% lower; 3.9\% on ordinary days); R1 alone is lower still (0.1040). On 9 May--19 Jun the
+three score 0.0942, 0.0974 and 0.0932 (B50, audited, R1). The first scoring compared R1 with the as-frozen audited forecasts
+(0.1129) and gave 6.3\%; that compared two training protocols. Per-fold scores are in \code{protocol\_check/} and
+\code{docs/MODEL\_EVIDENCE.md}. We report these numbers as a record of the exploration, not as evidence for the submitted model.
 
-\textbf{Why B50 rather than R1 alone.} R1 alone has the lower mean (\n{0.1040} vs \n{0.1060} on folds 1--4; \n{0.1169} vs
-\n{0.1187} over five folds), but it is \n{0.0089} worse than $A$ on ordinary days in fold 2, and R1 is the half whose design
-was partly chosen with test-period sales. Both passed the development checks (\code{results/b50\_checks.json}; like for like in
-\code{protocol\_check/b50\_checks\_reported\_vs\_prod.json}); B50 improved on ordinary days in 4 of 5 folds. The preset rule
-favoured B50 unless R1 gained at least \n{0.0010} more on ordinary days; it gained \n{0.0005} more. The 50/50 split was fixed before B50 was scored; no other split was tried.
+\subsection{Why it is exploratory}
 
-\subsection{Training and validation record}
-
-R1's recipe came from our study of the public Rossmann data [6], the source of the project files. We retrained it from
-scratch on the supplied files through 19 Jun 2015: six LightGBMs (70\%, 135 features) and six entity-embedding networks
-(30\%) [7]. State and weather inputs are constant. No scored model was fitted on sales from its scoring period.
-
-The earlier study did use sales from 20 Jun--31 Jul 2015 to choose parts of the design; its validation windows also overlap
-our development folds. \textbf{R1's and B50's gains may therefore be optimistic and are not independent test results.}
-The audited blend was frozen before that study, and Track A does not use R1. The complete selection history, including
-the feature comparisons and overlapping dates, is in \code{docs/B50\_PROVENANCE.md}. The supplied files have no forecast-window
-labels, and this project reports no score for that window.
-
-\textbf{Reproducibility.} The rebuild saved all 12 R1 models and their inference inputs. Notebook 3 reproduces the selected
-B50 forecast locally with LightGBM and NumPy; this packaging step does not add an accuracy result. The models and forecast
-are in \code{final\_b50/}; the blend mathematics and supporting evidence are in \code{docs/MODEL\_EVIDENCE.md}.
+R1's recipe came from our study of the public Rossmann data [6], the source of the project files. We retrained it on the supplied
+files through 19 Jun 2015, and no scored model was fitted on sales from its scoring period. But the earlier study scored an early
+feature comparison on 20 Jun--31 Jul 2015, used 14 Jun--31 Jul 2015 in two later studies, and chose its final recipe on validation
+windows that overlap development fold~4 and other development folds. Our leakage tests check what a model reads, so they cannot
+detect this design selection, and rescoring cannot undo it. The audited blend was frozen on 26 Nov 2026, two days before that
+study began. The full history is in \code{docs/B50\_PROVENANCE.md}.

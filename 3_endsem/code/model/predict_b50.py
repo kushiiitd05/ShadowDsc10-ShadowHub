@@ -1,4 +1,9 @@
-"""Rebuild the final forecast (B50) from the saved models: no training, no server, no PyTorch.
+"""Rebuild the exploratory B50 forecast from the saved models: no training, no server, no PyTorch.
+
+STATUS (6-9 Dec 2026): B50 is exploratory research, not the submitted model. The final model is the audited blend; its
+forecast is final/submission_final.csv (code/model/predict_frozen.py rebuilds it). R1's design was partly chosen using public
+sales from the forecast window and development folds, so B50's scores are not independently validated.
+Comment-only change; no behaviour change.
 
 B50 is the equal log-space blend of two forecasts; closed hub-days are exactly 0:
     B50 = expm1( 0.5 * log1p(audited blend) + 0.5 * log1p(R1) )

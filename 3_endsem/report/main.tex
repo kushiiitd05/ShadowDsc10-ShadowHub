@@ -104,15 +104,13 @@
 \vspace{3pt}
 {\LARGE\bfseries\raggedright\projecttitle\par}
 \vspace{3pt}
-{\normalsize\itshape\color{greytext} A 50{,}000-row sensitivity coreset (4.4\% of the training rows) brings LightGBM within 0.0048 RMSLE of the
-full 1.13-million-row fit and beats uniform sampling at every mid size. Separately, our final forecaster, B50, has a mean development RMSLE of 0.1060 on folds 1--4, against 0.1119 for our audited
-blend trained the same way (5.3\% lower). Sales from the test periods helped choose part of its design, so this gain may be optimistic (Section~6).\par}
+{\normalsize\itshape\color{greytext} On fold~4, a retrospective test window that was earlier a development fold, a 50{,}000-row sensitivity coreset (4.4\% of the training rows) is 0.0048 RMSLE above the full 1.13-million-row LightGBM fit and 0.0032 better than uniform sampling. We repeated the whole experiment on an untouched autumn-2014 window with a new seed, and it \emph{partly} replicates: the coreset's closeness to the full model, the total sensitivity, the slopes, the column result and the speed-up hold, but its accuracy edge over uniform sampling is small and window-dependent (+0.0008 at 50k on the replication; Section~5). Separately, our final forecaster, the audited blend of tuned LightGBM and TabPFN-TS (frozen 26 Nov 2026), has a mean development RMSLE of 0.1129 on folds 1--4 (0.1119 with its trees retrained on every origin). It was the best of about 125 variants scored on the same folds, so we report development numbers only (Section~6). A second model, B50, is exploratory and is not submitted (Appendix~A).\par}
 \vspace{4pt}
 \readout{0.1022}{full LightGBM, test RMSLE}\hfill
-\readout{0.1070}{coreset m = 50k (uniform 0.1102)}\hfill
+\readout{0.1070}{coreset m = 50k, fold 4 (uniform 0.1102; replication 0.0984 vs 0.0976)}\hfill
 \readout{2.75$\times$}{speed-up incl. build}\hfill
 \readout{2.47}{total sensitivity S (in [2,6])}\hfill
-\readout{0.1060}{final B50, folds 1--4 (limits: Sec.~6)}
+\readout{0.1129}{final model, folds 1--4 (limits: Sec.~6)}
 \vspace{4pt}
 \stepwedge
 \vspace{3pt}
@@ -123,7 +121,7 @@ Group & DSC 10 \quad\textbullet\quad Dataset: Shadow Hub database, 1{,}115 hubs,
   \url{https://github.com/kushiiitd05/ShadowDsc10-ShadowHub/tree/main/1_midterm/data/raw}) \\
 Code \& README & \url{https://github.com/kushiiitd05/ShadowDsc10-ShadowHub/tree/main/3_endsem}
   (notebooks \code{notebook/01\_endterm\_results.ipynb} and \code{02\_run\_frozen\_forecaster.ipynb}, scripts in \code{code/},
-  audited models in \code{final/}, B50 in \code{final\_b50/}) \\
+  final model in \code{final/}, exploratory B50 in \code{final\_b50/}) \\
 \bottomrule
 \end{tabularx}}
 \vspace{2pt}
@@ -149,8 +147,8 @@ Code \& README & \url{https://github.com/kushiiitd05/ShadowDsc10-ShadowHub/tree/
 \begin{figure*}[t]
 \centering\includegraphics[width=0.94\linewidth]{\FIG fig_pipeline.pdf}
 \caption{\textsf{PIPELINE.} One feature pipeline, two tracks. Track A answers the course rubric with $x^\ast$ = LightGBM
-\code{cs02} on a fixed split. Track B is the forecaster we submit, B50: half audited blend, half R1 (Section~6).
-Track B is not coreset-ed (box in Section~1).}
+\code{cs02} on a fixed split. Track B is the forecaster we submit, the audited blend (Section~6). B50, a blend with R1, is
+exploratory and not submitted (Appendix~A). Track B is not coreset-ed (box in Section~1).}
 \end{figure*}
 
 \textbf{Task.} Forecast the daily order volume of each of 1{,}115 retail hubs for the next 42 days. One row is one hub on one
@@ -158,14 +156,14 @@ day. The response is skewed (median about 6{,}000 on open days, 0 on closed days
 $\log(1+y)$ and scored by RMSLE $=\sqrt{\tfrac1N\sum(\log(1+\hat y)-\log(1+y))^2}$; RMSE on the log scale and $R^2$ on the
 log scale are reported beside it, as the end-term brief asks.
 
-\begin{stamp}{Reading guide: two tracks and four models}
+\begin{stamp}{Reading guide: two tracks and the models}
 \textbf{Track A, the rubric (Sections 2--5).} $x^\ast$ = LightGBM recipe \code{cs02} (63 leaves, feature fraction 0.2, row
 bagging), trained on the fixed split; ridge is the second model; every summary is fitted with the same settings.
 \par\smallskip
-\textbf{Track B, the forecaster we submit (Sections 6--7).} B50 is an equal log-space blend. One half is the \emph{audited
-blend}: \code{hp17} (the same LightGBM, tuned: 255 leaves, feature fraction 0.15, strong L2) $\times$ 3 seeds, blended 0.8/0.2
-with TabPFN-TS (365- and 730-day contexts, 0.10 each). The other is R1, six LightGBMs and six networks. We report development
-scores only; Section~6 gives their limits.
+\textbf{Track B, the forecaster we submit (Sections 6--7).} The \emph{audited blend}: \code{hp17} (the same LightGBM, tuned:
+255 leaves, feature fraction 0.15, strong L2) $\times$ 3 seeds, blended 0.8/0.2 in log space with TabPFN-TS (365- and 730-day
+contexts, 0.10 each). We report development scores only; Section~6 gives their limits. \emph{Exploratory, not submitted:} R1
+(six LightGBMs and six networks) and B50, an equal blend of the audited blend and R1 (Appendix~A).
 \par\smallskip
 \textbf{Why Track B is not coreset-ed.} TabPFN-TS is a pretrained model that reads each hub's history at prediction time:
 it has no training loss $F$, no fitted $x^\ast$ and no rows to weight, so sensitivities are not defined for it; and the rubric's
@@ -180,7 +178,8 @@ flags. The end-term training split has \n{1,133,640} open rows with positive vol
 million cells, far above the 3-million floor of the course.
 
 \textbf{Split (fixed once, before any end-term run).} Train = every origin whose 42-day label window ends on or before
-27 Mar 2015; test = the last 42 training days, 9 May -- 19 Jun 2015 (\n{46,830} rows = 1{,}115 hubs $\times$ 42 days).
+27 Mar 2015; test = the last 42 training days, 9 May -- 19 Jun 2015 (\n{46,830} rows = 1{,}115 hubs $\times$ 42 days), which
+we call a \emph{retrospective test window} (see the box below).
 The origin of 27 Mar (labels 28 Mar -- 8 May) is a training-only holdout, used once to set the number of rounds of $x^\ast$
 and ridge's $\lambda$; the origins whose labels overlap it are purged. The settings are then frozen. Closed days are \emph{kept}
 in the test set with prediction 0 (their error is 0); this inflates $R^2$, so RMSLE without the open-but-zero rows is also
@@ -201,13 +200,15 @@ the date). For forecasting we added four rules, each because a check failed with
   0.025, fixed before scoring.
 \end{itemize}
 
-\begin{limit}{Overlap with model selection, and the check we ran}
-The end-term test window is the same 42 days as development fold~4, whose scores were part of earlier recipe decisions
-(\code{cs02} over \code{base}; the forecaster's gate and weight). No fold-4 label enters any end-term fit, sampling
-probability, column choice, number of rounds or ridge $\lambda$. To test whether the overlap mattered we re-took every decision
-with fold~4 removed (\code{code/leakage\_check.py}, table below): \textbf{none changes}. The absolute test RMSLE is still a
-development-fold number, not an untouched holdout; the coreset-versus-uniform comparison is unaffected, because both use the
-identical model and settings.
+\begin{limit}{Retrospective test window, and the check we ran}
+Track A's test window (9 May--19 Jun 2015) is the same 42 days as development fold~4, whose scores were part of earlier recipe
+decisions (\code{cs02} over \code{base}; the forecaster's gate and weight). So it is a \emph{retrospective} test window, not an
+untouched one. No fold-4 label enters any end-term fit, sampling probability, column choice, number of rounds or ridge
+$\lambda$: those used training-only data. To test whether the overlap mattered we re-took every decision with fold~4 removed
+(\code{code/leakage\_check.py}, ledger section~E, table below): \textbf{none changes}. The absolute test RMSLE is still a
+development-fold number, not an untouched holdout. Because the overlap cannot be removed, we also repeated the whole Track A
+experiment on a window that no development decision scored (Section~5): it partly replicates, and the claims in this report were
+revised to match.
 \end{limit}
 
 \begin{table}[!htbp]
@@ -270,16 +271,19 @@ columns, so we read groups, not single columns, and it is not a causal statement
 %-----------------------------------------------------------------------
 \section{Sampling: rows (Plot 1) and columns}
 
-\textbf{Methods.} (i) \emph{Uniform}: $m$ rows with replacement, weight $n/m$ each (the baseline on every plot).
-(ii) \emph{Hub-stratified}: equal rows per hub (added because the smallest size, 2{,}000, is close to the hub count).
-(iii) \emph{Sensitivity coreset} (Section~5): $p_i=s_i/S$, weight $1/(m\,p_i)$. Sizes $m\in\{2,5,10,25,50,100,200\}\times10^3$;
+\textbf{Methods.} (i) \emph{Uniform}: $m$ rows drawn without replacement, unweighted (the baseline on every plot).
+(ii) \emph{Hub-stratified}: proportional allocation by hub with at least one row per hub, unweighted (added because the smallest
+size, 2{,}000, is close to the hub count).
+(iii) \emph{Sensitivity coreset} (Section~5): $m$ rows drawn with replacement with probability $p_i=s_i/S$, weight $1/(m\,p_i)$ (fits
+rescale the weights to mean 1). Sizes $m\in\{2,5,10,25,50,100,200\}\times10^3$;
 each size is repeated 5 times with new seeds for sampling, rough models and training; we plot the median and the min--max band.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{\FIG fig_plot1_rows.pdf}
-\caption{\textsf{PLOT 1.} Test RMSLE against summary size. Look at LightGBM between 5k and 100k: the coreset curve (blue
-diamonds) sits below uniform at every size, by \n{0.0032} at 50k. For ridge all methods lie within \n{0.003} of the full
-model from 5k rows on, so sampling barely matters.}
+\caption{\textsf{PLOT 1 (fold 4).} Test RMSLE against summary size. For LightGBM the coreset curve (teal diamonds) sits below
+uniform at every size from 5k to 200k, by \n{0.0032} at 50k. The replication on an untouched window (Section~5) has the same sign
+at 5k, 10k, 100k and 200k but not at 25k and 50k, so the size of this gap is window-dependent. For ridge on fold 4 all methods lie
+within \n{0.004} of the full model from 5k rows on; on the replication they do not (up to \n{0.03}).}
 \end{figure}
 
 \begin{table}[!htbp]
@@ -299,13 +303,15 @@ model from 5k rows on, so sampling barely matters.}
 full & \multicolumn{4}{r}{\ttfamily 0.1022 (1,133,640 rows)} \\
 \bottomrule
 \end{tabularx}
-\caption{LightGBM test RMSLE, median of 5 repeats.}
+\caption{LightGBM test RMSLE on fold 4, median of 5 repeats.}
 \end{table}
 
-\textbf{Reading.} The coreset wins from 5k to 200k rows; at 2k it ties or loses (the band overlaps), because a
-tree with min child 80 cannot use the extra weight variance at that size. Hub-stratified sampling is no better than
-uniform: equal hub coverage is already reached at 5k rows. At 50k (\n{4.4\%} of the rows) the coreset is \n{0.0048} above
-the full model; uniform needs between 100k and 200k rows for the same error.
+\textbf{Reading (fold 4).} The coreset is below uniform from 5k to 200k rows; at 2k it ties or loses (the band overlaps), which
+we read as a tree with min child 80 being unable to use the extra weight variance at that size. Hub-stratified sampling is no
+better than uniform: proportional allocation already gives every hub rows at 5k. At 50k (\n{4.4\%} of the rows) the coreset is
+\n{0.0048} above the full model, and on this window uniform needed between 100k and 200k rows for the same error. \emph{The
+last statement and the ``every size'' pattern did not replicate} on the untouched window (Section~5), where uniform at 50k already
+matches the coreset. We therefore read the coreset's edge over uniform as small and window-dependent.
 
 \textbf{Columns (one factor at a time; rows fixed at 200k uniform).} Trees cannot use a random projection of the features
 (splits need the original columns), so we compare $k$ columns chosen by gain importance from a rough model fitted on a
@@ -319,13 +325,13 @@ importance subset scores \n{0.1102}, random columns \n{0.1770}.}
 
 Medians, importance vs random: $k=10$ \n{0.1324} vs \n{0.2316}; $k=20$ \n{0.1204} vs \n{0.1658}; $k=80$ \n{0.1087} vs
 \n{0.1248}; $k=160$ \n{0.1058} vs \n{0.1129}. Fewer than half of the columns carry almost all of the signal; 160 random columns
-lose \n{0.0071} against 160 chosen ones. (A Gaussian or CountSketch projection would apply only to ridge; we did not run it, see Section~8.)
+lose \n{0.0071} against 160 chosen ones. This column result replicated (Section~5). (A Gaussian or CountSketch projection would apply only to ridge; we did not run it, see Section~8.)
 
 %-----------------------------------------------------------------------
 \section{Time (Plot 2) and the speed-up table}
 
-$T_\text{build}$ includes fitting the five rough models on 20k-row uniform samples and scoring all \n{1,133,640} training
-rows; $T_\text{train}$ is the weighted fit on the summary; speed-up $=T_\text{full}/(T_\text{build}+T_\text{train})$.
+$T_\text{build}$ includes fitting the five rough models on uniform samples of $n/50=\n{22,672}$ rows and scoring all \n{1,133,640}
+training rows; $T_\text{train}$ is the weighted fit on the summary; speed-up $=T_\text{full}/(T_\text{build}+T_\text{train})$.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\linewidth]{\FIG fig_plot2_time.pdf}
@@ -346,13 +352,15 @@ dominates below 25k rows; for ridge the build (18.6 s) is larger than the full f
 200k & 10.2 & 21.8 & 0.1045 & 1.85$\times$ & 1.63$\times$ \\
 \bottomrule
 \end{tabularx}
-\caption{Speed-up against $T_\text{full}=\n{59.7}$ s (LightGBM, 16 threads).}
+\caption{Fold 4: speed-up against $T_\text{full}=\n{59.7}$ s (LightGBM, 16 threads).}
 \end{table}
 
-\textbf{The trade-off.} Uniform is always faster (no build), the coreset is always more accurate from 5k on. To reach a
-given error the coreset needs fewer rows: uniform at 100k (\n{0.1099}, 4.39$\times$) is worse than the coreset at 50k
-(\n{0.1070}, 2.75$\times$). At 200k rows the coreset is both faster and better than uniform (1.85$\times$ vs 1.63$\times$),
-because the weighted sample trains faster than an equally large uniform one in this run.
+\textbf{The trade-off.} Uniform is always faster (no build). On fold 4 the coreset was also more accurate from 5k on, and
+uniform at 100k (\n{0.1099}, 4.39$\times$) was worse than the coreset at 50k (\n{0.1070}, 2.75$\times$); at 200k rows the coreset
+was both faster and better (1.85$\times$ vs 1.63$\times$) because the weighted sample trained faster in that run. On the
+replication the order flips: uniform at 100k (\n{0.0967}) beats the coreset at 50k (\n{0.0984}), and uniform at 200k is faster
+(3.08$\times$ vs 2.10$\times$). We therefore do not claim that the coreset needs fewer rows for a given error; the speed-up of the coreset
+over the full fit (2.75$\times$ here, 4.24$\times$ there) is what replicated.
 
 \begin{limit}{Timings are development timings}
 All times were measured on a shared 128-core server with a load average of 10--30 from other users' jobs. Ratios between
@@ -363,11 +371,11 @@ methods are stable across our reruns, but the absolute seconds are not final; th
 %-----------------------------------------------------------------------
 \section{The coreset (Plots 3--5)}
 
-\textbf{Rough models.} Five models $\tilde x_1..\tilde x_5$ fitted on 20k-row uniform samples with different seeds. Their
-roughness is $\alpha_t=F(P,w,\tilde x_t)/\text{opt}$ with opt $=F(P,w,x^\ast)$; the largest is \n{2.45} for LightGBM and
-\n{1.01} for ridge (a 20k-row ridge is already almost optimal).
+\textbf{Rough models.} Five models $\tilde x_1..\tilde x_5$ fitted on uniform samples of $\max(10{,}000,n/50)=\n{22,672}$ rows with
+different seeds. Their roughness is $\alpha_t=F(P,w,\tilde x_t)/\text{opt}$ with opt $=F(P,w,x^\ast)$ ($w_i=1$ on the full training
+set); the largest is \n{2.45} for LightGBM and \n{1.01} for ridge (a ridge on 22.7k rows is already almost optimal).
 
-\textbf{Sensitivities.} With $f_i$ the squared log error of row $i$ and $F_\text{sum}(\tilde x_t)=\sum_j w_jf_j(\tilde x_t)$,
+\textbf{Sensitivities.} With $f_i$ the squared log error of row $i$ and $F_\text{sum}(\tilde x_t)=\sum_{j=1}^n f_j(\tilde x_t)$ over the training rows,
 \begin{eqbox}
 \[ s_i=\max_{t=1..5}\Big[\frac{f_i(\tilde x_t)}{F_\text{sum}(\tilde x_t)}+\frac1n\Big], \]
 \[ S=\sum_{i=1}^n s_i,\qquad p_i=s_i/S,\qquad w_i=\frac{1}{m\,p_i}. \]
@@ -380,7 +388,8 @@ every training row; no test row is ever scored by them. For trees there is no $(
 \textbf{Why it should help here.} A row's sensitivity is large when some rough model fits it badly: event days, hubs after a
 data gap, sharp promotion jumps. Uniform sampling sees such rows in proportion to their count (a few per cent), while the
 coreset over-samples them and down-weights them by $1/(mp_i)$, so the weighted loss stays an unbiased estimate of the full
-loss but with lower variance on exactly the rows that drive the error. The $1/n$ term keeps every row reachable, which bounds
+loss but with lower variance on exactly the rows that drive the error. That is what Plots 3 and 5 measure, and it replicated;
+whether it also lowers the \emph{test} RMSLE depends on the window. The $1/n$ term keeps every row reachable, which bounds
 the largest weight. The histogram below shows the mass is spread over three orders of magnitude, with a thin tail of rows
 up to about 250 times the uniform share $1/n$.
 
@@ -392,7 +401,7 @@ $10^{-6.4}\approx1/(nS)$ is the $1/n$ term; the tail is what the coreset over-sa
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\linewidth]{\FIG fig_plot345_lgbm.pdf}
-\caption{\textsf{PLOTS 3--5 (LightGBM).} Left: relative training-loss gap; the coreset is lower at every size (\n{0.373} vs
+\caption{\textsf{PLOTS 3--5 (LightGBM, fold 4).} Left: relative training-loss gap; the coreset is lower at every size (\n{0.373} vs
 \n{0.557} at 50k). Middle: test loss over the full model's \emph{training} loss; it levels off near the full model's own
 generalisation ratio $F(P_\text{test},x^\ast)/F(P,x^\ast)-1=\n{1.17}$, not at 0. Right: relative distance between the summary
 model's and $x^\ast$'s test predictions; the coreset is closer at every size (\n{0.0049} vs \n{0.0056} at 50k).}
@@ -404,13 +413,16 @@ ratio \n{0.66}. For ridge the parameter error should fall at about half the rate
 loss corresponds to $\sqrt{\varepsilon}$ in the parameters); the measured \n{0.66} is close. For trees no such relation is
 guaranteed and the ratio is smaller (\n{0.33}): the prediction vector moves slowly even when the training loss gap closes fast.
 
-\textbf{Ridge.} The coreset helps the training gap at small sizes (\n{0.030} vs \n{0.084} at 2k), but the test error is
-the same for every method (\n{0.159}--\n{0.166}) and the build costs more than the full fit. Honest negative: for a cheap
-convex model, sampling saves nothing.
+\textbf{Ridge.} On fold 4 the coreset helps the training gap at small sizes (\n{0.030} vs \n{0.084} at 2k), but the test error is
+the same for every method (\n{0.159}--\n{0.166}) and the build costs more than the full fit. On the replication ridge behaves
+differently: $\lambda$ was tuned to $10^{-4}$ (0.1 on fold 4), so ridge is almost unregularised and sampling noise reaches the test
+error; the medians range \n{0.140}--\n{0.255} against \n{0.1493} for the full model. The coreset was better than uniform at 5k--100k
+and worse at 2k and 200k, with no consistent pattern. So we no longer say that sampling barely matters for ridge; what holds is that
+the coreset build costs more than the full fit (about five times on the replication).
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\linewidth]{\FIG fig_plot345_ridge.pdf}
-\caption{\textsf{PLOTS 3--5 (RIDGE).} Here the theory is exact. The coreset closes the training gap faster at small sizes
+\caption{\textsf{PLOTS 3--5 (RIDGE, fold 4).} Here the theory is exact. The coreset closes the training gap faster at small sizes
 (left), the test ratio is flat for both methods (middle: the model is too simple to over-fit), and the coefficient distance
 (right) falls at \n{0.66} times the rate of the training gap, close to the predicted one half.}
 \end{figure*}
@@ -426,19 +438,142 @@ $S$ in $[2,6]$ for both models (\n{2.47}, \n{2.12}) \textbullet\ 5 repeats $\tim
 full data and every summary \textbullet\ test rows never used for fitting, sampling probabilities or column choice.
 \end{stamp}
 
+\textbf{Replication on an untouched window: it partly replicates.} Fold~4 was also a development fold, so we repeated the whole
+Track A experiment on a window that no development decision scored (plan and 24 pass/fail criteria committed before scoring:
+\code{docs/TRACKA\_REPLICATION\_PREREG.md}). Test labels 4 Oct--14 Nov 2014 (39{,}270 rows, 935 hubs), 0 days of overlap with
+every development fold and holdout; 21 training origins, 820{,}474 rows; same code, settings, sizes and 5 repeats, new seed;
+rounds (844) and ridge $\lambda$ ($10^{-4}$) re-tuned on its own training-only holdout. \textbf{20 of 24 criteria pass, 5 of 7
+headline criteria.}
+\emph{Replicated:} the coreset is closer to the full model than uniform at all seven sizes (Plots 3 and 5); $S$ lies in $[2,6]$;
+all eight slopes are negative; importance columns beat random ones at every $k$; a 50k coreset is 5.6\% above the full model
+(4.8\% on fold 4) and 4.24$\times$ faster.
+\emph{Did not replicate:} the coreset's test-RMSLE edge over uniform. It is below uniform at 5k, 10k, 100k and 200k but not at
+25k and 50k (+0.0005, +0.0008; fold 4: $-$0.0024, $-$0.0032); uniform at 100k beats the 50k coreset; and ridge is far more
+sensitive to the sampling method than on fold 4.
+
+\begin{table}[!htbp]
+\footnotesize
+\setlength{\tabcolsep}{1.6pt}
+{\scriptsize
+\begin{tabularx}{\linewidth}{@{}l *{7}{M}@{}}
+\toprule
+\thh{c$-$u} & \thh{2k} & \thh{5k} & \thh{10k} & \thh{25k} & \thh{50k} & \thh{100k} & \thh{200k} \\
+\midrule
+fold 4 & +.0021 & $-$.0024 & $-$.0017 & $-$.0024 & $-$.0032 & $-$.0041 & $-$.0010 \\
+replic. & +.0004 & $-$.0026 & $-$.0018 & \textcolor{amber}{+.0005} & \textcolor{amber}{+.0008} & $-$.0011 & $-$.0030 \\
+\bottomrule
+\end{tabularx}}
+\par\smallskip
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\linewidth}{@{}Y l l@{}}
+\toprule
+& \thh{fold 4} & \thh{replication} \\
+\midrule
+Full LightGBM / ridge RMSLE & 0.1022 / 0.1592 & 0.0932 / 0.1493 \\
+$S$, LightGBM / ridge & 2.46--2.48 / 2.12--2.13 & 2.50--2.53 / 2.24--2.26 \\
+Slope ratio P5/P3, LightGBM / ridge & 0.33 / 0.66 & 0.24 / 0.46 \\
+50k speed-up, coreset (uniform) & 2.75$\times$ (5.18$\times$) & 4.24$\times$ (8.29$\times$) \\
+\bottomrule
+\end{tabularx}
+\caption{Fold 4 and the replication (4 Oct--14 Nov 2014, 935 hubs). Top: LightGBM test RMSLE, median of 5 repeats, coreset minus
+uniform, c$-$u (negative = coreset better; amber = worse). Source: \code{results/trackA\_replication\_2014autumn/}; every criterion in
+\code{docs/TRACKA\_REPLICATION\_RESULTS.md}.}
+\label{tab:replication}
+\end{table}
+
+\begin{limit}{How strong is the edge, and the replication's limits}
+Averaged over 5k--100k the gain is $-$0.0028 on fold 4 and $-$0.0008 on the replication; the min--max bands overlap at every size
+there, only 5k reaches an uncorrected permutation $p<0.05$, and weighted LightGBM refits are not bit-repeatable under multithreading
+(up to 0.00065 RMSLE on a single fit, about the size of the +0.0005 and +0.0008 gaps). One window and five repeats, retrospective
+rather than fresh data; older and shorter training data (labels end 18 May 2014) and 935 hubs may explain the difference, or noise.
+Ridge's $\lambda$ sits at the edge of its grid, a possible cause of its erratic medians, not an established one. The first ridge
+run failed on two all-missing lag-728 columns; the fix leaves the main run unchanged and no criterion changed. The earlier R1
+design study (Appendix~A) used a validation window (18 Sep--4 Nov 2014) that covers the first 32 days of this test window; it chose
+nothing in Track A, but this window must not be used to score B50. Row repeat 4 and column repeat 0 share one integer seed
+(separate experiments, harmless). \textbf{Our reading:} the coreset reliably tracks the full model better; its test-accuracy gain
+over uniform sampling is small, clear on fold 4, mixed on the replication, and not a general result.
+\end{limit}
+
 %-----------------------------------------------------------------------
 \needspace{28\baselineskip}
-\section{B50: the final forecaster}
+\section{The final forecaster: the audited blend}
 
-Track A studies the cost of refitting a fixed model. Track B improves the forecasting pipeline itself. Its final model is
-B50; the definition, weights and comparisons are set out below. Development folds 1--4 use forecast origins 2 Jan, 13 Feb,
-27 Mar and 8 May 2015, with 46,830 rows per window. Fold 5 starts on 19 Jun 2014 and checks the summer season.
+Track A studies the cost of refitting a fixed model. Track B improves the forecasting pipeline itself. Its final model is the
+\emph{audited blend}, frozen on 26 Nov 2026; its forecast for 20 Jun--31 Jul 2015 is \code{final/submission\_final.csv}.
+Development folds 1--4 use forecast origins 2 Jan, 13 Feb, 27 Mar and 8 May 2015, with 46,830 rows per window. Fold 5 starts on
+19 Jun 2014 and checks the summer season. A second model, B50, is exploratory research and is not submitted (Appendix~A).
 
-\input{b50_overview.tex}
+\subsection{What the final model is}
+
+\begin{eqbox}
+\textbf{The final-model equation.} Write $z=\log(1+\hat y)$; a bar is the average of the members' log forecasts.
+\[\textcolor{ultra}{z_A=0.8\,\bar z_H+0.2\,z_T}\]
+Return to order volume with
+\[
+\hat y_A=\begin{cases}
+\exp(z_A)-1, & \text{open hub-day},\\
+0, & \text{closed hub-day}.
+\end{cases}
+\]
+\end{eqbox}
+
+Here $H$ is the three-seed \code{hp17} LightGBM average and $T$ is TabPFN-TS, an equal log mix of its 365- and 730-day contexts.
+In shares of the final forecast: the three LightGBM seeds carry 80\% (about 26.7\% each) and each TabPFN-TS context 10\%.
+The weights were fixed before the final retrain; weights 0.1--0.5 were compared offline (Section~6.4).
+
+\subsection{Results: compare the same window}
+
+For \textbf{9 May--19 Jun 2015} (fold 4, Track A's retrospective test window), each forecast covers the same 46{,}830 hub-days.
+The second column is a separate comparison: the mean of the four fold RMSLEs on development folds 1--4 (not a pooled score).
+Lower is better.
+
+\begin{table}[!htbp]
+\small
+\begin{tabularx}{\linewidth}{@{}Y M M@{}}
+\toprule
+\thh{Forecast} & \thh{9 May--19 Jun} & \thh{Mean, folds 1--4} \\
+\midrule
+Track A: full \code{cs02} & 0.1022 & -- \\
+Track A: 50k sensitivity coreset & 0.1070 & -- \\
+\textbf{Audited blend (final), as frozen} & \textcolor{ultra}{\textbf{0.0999}} & \textcolor{ultra}{\textbf{0.1129}} \\
+Audited blend, trees retrained on every origin & 0.0974 & 0.1119 \\
+\bottomrule
+\end{tabularx}
+\caption{Development comparison of whole pipelines. The coreset value is the median of five repeats. The last row retrains the
+audited trees on every origin (the production way, a rescore); the row above is the frozen forecast the gate used. Sources:
+\code{endterm\_run1\_results.csv}, \code{b50\_fold\_scores.csv}, \code{protocol\_check/}.}
+\label{tab:final-window}
+\end{table}
+
+The frozen forecasts come from trees trained without the last six weeks of origins (the early-stopping holdout was purged even with
+fixed rounds); the production retrain uses every origin, which gives 0.1119 instead of 0.1129 on folds 1--4. We use 0.1129, the
+number the freeze gate used, as the primary figure and label 0.1119 a rescore (\code{protocol\_check/}). For scale, the like-for-like
+\code{cs02} baseline has a four-fold mean of 0.1170 and the earlier three-model blend 0.1250. Neither number is an independent test:
+the recipe was the best of about 125 variants scored on these folds (Section~7), and fold~4 is also a development fold.
+
+\subsection{What supports the blend}
+
+\textbf{Patterns in the data.} Promotion lift is about 60\% on Monday and 22\% on Friday. In the audited trees, hub
+$\times$ weekday $\times$ promotion profiles carry 46\% of split gain, and rolling order levels carry 22\%. These findings
+support representing hub-specific interactions and recent demand. They do not isolate the effect of one component, and they did
+not select the \code{hp17} recipe, which came from a random search on the development folds.
+
+\textbf{Why averaging can help.} For target $z=\log(1+y)$, log forecasts $h$ (trees) and $t$ (TabPFN-TS), the blend $0.8h+0.2t$
+has squared error
+\[
+\begin{aligned}
+\left(0.8h+0.2t-z\right)^2&=0.8\,(h-z)^2+0.2\,(t-z)^2\\
+&\quad-0.16\,(h-t)^2 .
+\end{aligned}
+\]
+Its mean squared log error is the weighted average of the members' errors minus a disagreement term. On fold 2 (as frozen) this gives
+\n{0.0139870} $-$ \n{0.0009699} $=$ \n{0.0130171}; the square root is the blend's \n{0.1141}, versus \n{0.1180} for the trees alone
+and \n{0.1192} for TabPFN-TS alone. Averaging need not beat the better member: on fold~1 the blend is \n{0.0027} worse than the
+trees alone (Section~7).
 
 \subsection{Earlier improvements and search history}
 
-The earlier steps below led to the audited half of B50. Its adoption gate is distinct from the later B50 consistency rule.
+The steps below led to the final model. Its adoption gate was fixed before the runs.
 
 \begin{eqbox}\small\textbf{Audited-blend gate, fixed before its runs.} A change is adopted only if (a) its mean gain over
 the baseline on folds 2--4 is $\ge\n{0.0024}$, twice the measured seed-to-seed noise \n{0.0012}; (b) at least 2 of the 3
@@ -458,13 +593,12 @@ LightGBM \code{base} (feature fraction 0.8) & 0.1312 \\
 \code{cs02}, 3 seeds averaged in log space & 0.1173 \\
 \code{cs02}, lr 0.025, 1000 fixed rounds, 3 seeds (\emph{like-for-like baseline}) & 0.1170 \\
 \code{hp17}, same setting, 3 seeds & 0.1141 \\
-\code{hp17} + TabPFN-TS (mix of contexts), weight 0.2 (\emph{audited blend}, frozen 26 Nov) & 0.1129 \\
-Audited blend, trees retrained on every origin (\emph{like for like} with R1) & 0.1119 \\
-\textbf{B50: 50/50 log blend of the audited blend and R1} (like for like) & \textcolor{ultra}{\textbf{0.1060}} \\
+\textbf{\code{hp17} + TabPFN-TS (mix of contexts), weight 0.2 (\emph{audited blend, the final model}, frozen 26 Nov)} & \textcolor{ultra}{\textbf{0.1129}} \\
+Audited blend, trees retrained on every origin (\emph{rescore}, production way) & 0.1119 \\
 \bottomrule
 \end{tabularx}
-\caption{From the earlier blend to B50. Rows from \code{cs02} to the frozen audited blend train without the last six weeks of
-origins (the purged early-stopping holdout); the last two rows train on every origin (\code{protocol\_check/}).}
+\caption{From the earlier blend to the final model. Rows from \code{cs02} to the frozen audited blend train without the last six
+weeks of origins (the purged early-stopping holdout); the last row trains on every origin (\code{protocol\_check/}).}
 \end{table}
 
 \textbf{What worked, and why.} \emph{Feature fraction 0.2 with bagging} ($0.1312\to0.1190$): with 342 correlated
@@ -482,12 +616,6 @@ seeds, 80 trials, objective = folds 2--3 blend RMSLE) found \n{0.1105} against \
 noise, so no replacement; its five finalists, re-run on all five folds, gained only \n{+0.0001} to \n{+0.0007} over
 \code{hp17} on folds 2--4 (gate \n{0.0024}). TabPFN-TS context lengths 365 / 540 / 730 days and weights 0.1--0.5 were compared offline; the grid is
 flat within \n{0.001}--\n{0.002}.
-
-\begin{figure}[h]
-\centering\includegraphics[width=0.92\linewidth]{\FIG fig_optuna.pdf}
-\caption{\textsf{OPTUNA, 80 TRIALS.} The ten best trials span only \n{0.0005}; the whole good region (255--383 leaves,
-feature fraction 0.17--0.21) sits inside one noise band. Searching further would add selection bias, not accuracy.}
-\end{figure}
 
 \begin{table}[!htbp]
 \small
@@ -547,12 +675,12 @@ Hurdle model & $\le$1 open-zero row per fold & nothing to model \\
 
 Error analysis of \code{cs02}: the 10 worst of 168 forecast days carry 28\% of the squared error, and they are event days
 (holidays, Easter, Sundays, school closures; RMSLE \n{0.267} vs \n{0.133}). This is why feature and model ideas that target
-ordinary days gave so little. These findings did not lead to B50.
+ordinary days gave so little. These findings did not lead to the final recipe.
 
 %-----------------------------------------------------------------------
 \section{Freeze audit of the audited blend}
 
-This audit covers the audited half of B50; \code{code/b50\_audit.py} recomputes the B50 scores. Before freezing, every gate number was recomputed from the saved out-of-fold prediction files with a separate script
+This audit covers the final model. Before freezing, every gate number was recomputed from the saved out-of-fold prediction files with a separate script
 (\code{code/freeze\_audit.py}), not taken from the run logs. Candidate formula, for hub $h$ and day $t$
 ($\ell=\log(1+\cdot)$, closed days $=0$, clipped at 0):
 \begin{eqbox}\small
@@ -596,7 +724,7 @@ Absolute 3-seed RMSLE, baseline $\to$ frozen model: fold 1 \n{0.1334$\to$0.1302}
 \thh{\#} & \thh{Check} & \thh{Result} & \thh{Evidence} \\
 \midrule
 1 & Formula = implementation & \key{PASS} & log1p blend 0.8/0.2, closed 0, clip 0, \code{hp17\_fix1000} registry check; rehearsal output rebuilt from members with max $|\Delta\ell|=0$ \\
-2 & No leakage & \key{PASS} & training labels end 19 Jun 2015 = forecast origin; TabPFN history ends 19 Jun (both manifests); hub encoding cross-fitted on training rows only; no window labels in the supplied files. Excludes R1 (Section~6) \\
+2 & No leakage & \key{PASS} & training labels end 19 Jun 2015 = forecast origin; TabPFN history ends 19 Jun (both manifests); hub encoding cross-fitted on training rows only; no window labels in the supplied files. \\
 3 & Gate from OOF files & \key{PASS} & table above; matches the run logs within \n{0.0001} rounding \\
 4 & 365/730 mix & \key{PASS} & rebuilt from the two files: max $|\Delta\ell|=0$ on 187{,}320 dev rows and 46{,}830 test rows; SHA-256 matches \\
 5 & Bagging active & \key{PASS} & saved boosters: \code{bagging\_fraction 0.85}, \code{bagging\_freq 1}, 1000 trees \\
@@ -607,7 +735,7 @@ Absolute 3-seed RMSLE, baseline $\to$ frozen model: fold 1 \n{0.1334$\to$0.1302}
 \caption{Freeze audit (full write-up: \code{docs/FREEZE\_AUDIT.md}).}
 \end{table}
 
-\begin{stamp}{Audited blend, frozen 26 Nov 2026 \textendash\ decision: GO (covers half of B50)}
+\begin{stamp}{Audited blend (the final model), frozen 26 Nov 2026 \textendash\ decision: GO}
 \input{freeze_stamp.tex}
 \end{stamp}
 
@@ -616,7 +744,7 @@ Absolute 3-seed RMSLE, baseline $\to$ frozen model: fold 1 \n{0.1334$\to$0.1302}
 the weight 0.2 was the middle of a flat curve on folds 2--4, which include fold 4; TabPFN-TS was configured on a 100-hub fold-4
 smoke run. About 120 recipe variants were scored on the same folds (20 + 8 + 80 + contexts + weights + about 40 ideas). Folds 1,
 4 and 5 are confirmation diagnostics, not untouched test sets. The supplied files have no labels for the forecast window, and we
-report no score for it. R1 has a further limit (Section~6).
+report no score for it. TabPFN-TS is a pretrained model; we have not verified that the course rules allow it.
 \end{limit}
 
 %-----------------------------------------------------------------------
@@ -624,16 +752,15 @@ report no score for it. R1 has a further limit (Section~6).
 
 \subsection{Run the saved forecasts}
 
-\textbf{B50 (final model).} Open notebook 3:
-\par\code{notebook/03\_run\_b50\_forecaster.ipynb}.
-It loads R1's 12 saved models and their inputs, then combines them with the audited blend. Inference uses LightGBM and NumPy;
-no training, GPU or PyTorch is needed. The files are in \code{final\_b50/}. The rebuild reproduces the selected forecast; it
-does not remove the validation limitation in Section~6.
+\textbf{Final model (the audited blend).} Open notebook 2,
+\par\code{notebook/02\_run\_frozen\_forecaster.ipynb}.
+It loads the three frozen boosters and their exact input matrix, adds the saved TabPFN-TS forecast, and reproduces the final
+forecast \code{final/submission\_final.csv} with a maximum log difference of \n{0.0}. Its models, matrix and manifest are in
+\code{final/}.
 
-\textbf{Audited blend (half of B50).} Notebook 2,
-\par\code{notebook/02\_run\_frozen\_forecaster.ipynb},
-loads the three frozen boosters and their exact input matrix, adds the saved TabPFN-TS forecast, and reproduces the audited
-forecast with a maximum log difference of \n{0.0}. Its models, matrix and manifest are in \code{final/}.
+\textbf{Exploratory B50 (not submitted).} Notebook 3, \code{notebook/03\_run\_b50\_forecaster.ipynb}, loads R1's 12 saved models and
+combines them with the audited blend, using LightGBM and NumPy only. The files are in \code{final\_b50/}. The rebuild reproduces
+that forecast; it does not remove the validation limitation in Appendix~A.
 
 \textbf{Tables and figures.} Notebook 1,
 \par\code{notebook/01\_endterm\_results.ipynb},
@@ -648,6 +775,8 @@ All three notebooks have setup cells for a laptop or Colab, including a sparse c
   outputs and rehearsal runs.
 \item \code{MANIFEST.sha256}: hashes of the delivery files. Check them with \code{shasum -a 256 -c MANIFEST.sha256}.
 \item \code{docs/MODEL\_EVIDENCE.md}: supporting EDA, matched-window comparisons and the blend-error identity.
+\item \code{docs/METHODOLOGY\_FIXES.md}: what changed on 6--9 Dec 2026 and why.
+\item \code{docs/TRACKA\_REPLICATION\_PREREG.md}, \code{TRACKA\_REPLICATION\_RESULTS.md}: the replication plan and every criterion's result.
 \item \code{docs/FINAL\_CHECKLIST.md}: the remaining tasks and existing team owners.
 \end{itemize}
 
@@ -658,55 +787,61 @@ The notebooks read saved outputs on a laptop; saved-model inference does not rep
 
 \begin{description}[style=nextline,font=\normalfont\bfseries,leftmargin=0pt,itemsep=4pt]
 \item[Why sensitivity sampling for trees?]
-Rows that rough models fit badly are easy for a small uniform sample to miss. At 50k rows, the coreset improves RMSLE by
-\n{0.0032}; the guarantee is empirical for trees (Section~5).
+Rows that rough models fit badly are easy for a small uniform sample to miss. The coreset fits the full model more closely
+(Plots 3 and 5, at every size, on both windows). Its test-RMSLE edge over uniform is small and window-dependent: $-$0.0032 at 50k
+on fold 4, +0.0008 on the replication. There is no guarantee for trees (Section~5).
+
+\item[Did the coreset result replicate?]
+Partly. On an untouched autumn-2014 window 20 of 24 pre-registered criteria and 5 of 7 headline criteria pass. The structure
+replicates (closeness to the full model, $S$, slopes, columns, speed-up). The headline accuracy claim does not: the coreset did
+not beat uniform at 25k and 50k, and uniform at 100k beat the 50k coreset (Section~5).
 
 \item[Why ridge as well?]
-It checks the convex case: $S=\n{2.12}$ and the measured slope ratio \n{0.66} can be compared with the theoretical \n{0.5}.
-
-\item[How large must a gain be?]
-The audited-blend gate is \n{0.0024}, twice the measured seed-to-seed noise of \n{0.0012} on the three-fold mean.
+It checks the convex case: $S=\n{2.12}$ and the measured slope ratio \n{0.66} (\n{0.46} on the replication) can be compared with
+the theoretical \n{0.5}.
 
 \item[Is fold 4 an untouched test?]
-No. It is also a development fold. Removing it from the recorded decisions changes none, but the score remains a development result.
+No. It is a retrospective test window: also a development fold. Removing it from the recorded decisions changes none (ledger
+section~E), and Track A's rounds, ridge $\lambda$, sensitivities and column choice used training-only data, but the score
+remains a development result. The untouched-window replication in Section~5 is the independent check.
 
 \item[Which model is submitted?]
-B50: half audited blend and half R1, in log space. The coreset study keeps \code{cs02} as $x^\ast$.
+The audited blend: three \code{hp17} seeds and TabPFN-TS, frozen on 26 Nov 2026, forecast in \code{final/submission\_final.csv}.
+The coreset study keeps \code{cs02} as $x^\ast$.
 
-\item[Is B50's gain an independent test result?]
-No. Test-period sales helped select R1's design. Section~6 records the selection history and how to interpret the gain.
+\item[What about B50?]
+Exploratory, not submitted. R1's design was partly chosen using public sales from the forecast window and the development folds,
+so B50's scores are not independently validated (Appendix~A). We do not present them as an improvement.
 
-\item[Did EDA select B50?]
-The EDA supports weekday--promotion interactions; R1's recipe came from the separate Rossmann study.
+\item[Did EDA select the final recipe?]
+The EDA supports weekday--promotion interactions; the \code{hp17} recipe came from a random search on the development folds.
 
-\item[Why not coreset R1 or the whole blend?]
-We did not run a coreset of R1, whose design overlaps the evaluation periods. TabPFN-TS is pretrained and has no training
-loss or rows to weight. Track A therefore uses \code{cs02} and ridge.
+\item[Why not coreset the whole blend?]
+TabPFN-TS is pretrained and has no training loss or rows to weight. Track A therefore uses \code{cs02} and ridge.
 
-\item[Which features matter?]
-In the audited trees, hub $\times$ weekday $\times$ promotion profiles carry 46\% of gain and rolling levels 22\%; the
-115 session-related columns carry 2.5\%. These are gain shares, not causal effects.
-
-\item[Why stop tuning?]
-The 80-trial search improved on \code{hp17} by only \n{0.0004}, below the measured noise. The tested alternatives did not clear the gate.
-
-\item[Does season matter?]
-Yes. The audited blend behaves differently in winter fold 1; summer fold 5 is the closer seasonal comparison for the forecast window.
 \end{description}
 
 %-----------------------------------------------------------------------
 \section{Limitations and open items}
 
 \begin{itemize}
-\item \textbf{B50.} Test-period sales helped choose R1's design, so B50's gain may be optimistic (Section~6).
+\item \textbf{B50 is exploratory.} Public sales from the forecast window and the development folds helped choose R1's design, so
+  B50's scores are not independently validated and it is not the submitted model (Appendix~A).
+\item \textbf{Selection.} The final model was the best of about 125 variants scored on the same folds, so its development
+  scores carry some selection luck.
+\item \textbf{Pretrained model.} The final model uses TabPFN-TS. We have not verified that the course rules allow a pretrained
+  model.
 \item \textbf{Timing.} Development timings only; exclusive rerun pending (Section~4).
-\item \textbf{Fold 4 = test window.} No decision changes without it (Section~1), but the test RMSLE of $x^\ast$ is not from an
-  untouched holdout; no labelled window was left unused.
+\item \textbf{Fold 4 = retrospective test window.} No decision changes without it (Section~1), but the test RMSLE of $x^\ast$ is
+  not from an untouched holdout. The replication on an untouched window (Section~5) is one window and five repeats, with shorter,
+  older training data and 935 hubs; it partly replicates Track A.
 \item \textbf{Winter.} The audited blend is \n{0.0027} worse than \code{hp17} alone on fold~1 (winter, year-end); the forecast
   window is summer and fold~5 improves, so we accept it, but it is unexplained.
-\item \textbf{Trees.} The coreset has no guarantee for trees; its advantage at mid sizes is empirical (5 repeats, 1 split). A
-  check with unnormalised weights at one size was planned and not run.
+\item \textbf{Trees.} The coreset has no guarantee for trees. Its accuracy edge over uniform sampling is small and
+  window-dependent (clear on fold 4, mixed on the replication, within run-to-run spread at 25k--50k); weighted LightGBM refits
+  are not bit-repeatable under multithreading. A check with unnormalised weights at one size was planned and not run.
 \item \textbf{Columns.} Gaussian/CountSketch projections for ridge were not run; only the column-selection experiment for trees.
+\item \textbf{No forecast-window score.} The supplied files have no sales for 20 Jun--31 Jul 2015.
 \item \textbf{Fold 5} covers 935 of 1{,}115 hubs (180 hubs lack 2014 H2 data); its error is larger because of 9 open-zero rows.
 \item \textbf{Closed rows} inflate $R^2$; read RMSLE first.
 \end{itemize}
@@ -714,13 +849,18 @@ Yes. The audited blend behaves differently in winter fold 1; summer fold 5 is th
 %-----------------------------------------------------------------------
 \section{Conclusion}
 
-\textbf{Choose a 50{,}000-row sensitivity coreset for Track A.} It uses 4.4\% of the rows: RMSLE changes from
-\n{0.1022} to \n{0.1070}, while measured end-to-end time falls from \n{59.7} to \n{21.6} seconds (\n{2.75$\times$}). At the
-same size it beats uniform by \n{0.0032}. For ridge, the coreset build costs more than the full fit.
+\textbf{Track A: a 50{,}000-row sensitivity coreset tracks the full model well, but its accuracy edge over uniform is not
+reliable.} On fold 4 it uses 4.4\% of the rows: RMSLE changes from \n{0.1022} to \n{0.1070}, while measured end-to-end time falls
+from \n{59.7} to \n{21.6} seconds (\n{2.75$\times$}), and it beats uniform by \n{0.0032}. On an untouched autumn-2014 window the
+coreset again fits the full model more closely (Plots 3 and 5, $S\approx2.5$, all slopes negative, 4.24$\times$ faster at 50k, 5.6\%
+above the full model), but at 50k it is +0.0008 above uniform (0.0984 vs 0.0976) and uniform at 100k beats it. So the replication
+\emph{partly} supports the study: the coreset's gain over uniform sampling is small and window-dependent. For ridge, the coreset
+build costs more than the full fit.
 
-\textbf{B50 is the final forecasting pipeline.} Its equation and component weights are in Section~6. Mean development RMSLE
-on folds 1--4 falls from \n{0.1119} for the audited blend to \n{0.1060} for B50, trained like for like (5.3\% lower). Interpret that comparison with the selection
-history in Section~6; no forecast-window score is reported. The saved model package reproduces the forecast locally.
+\textbf{The final forecaster is the audited blend.} Its equation and weights are in Section~6. Mean development RMSLE on
+folds 1--4 is \n{0.1129} as frozen (\n{0.1119} with its trees retrained on every origin), against \n{0.1170} for the
+like-for-like \code{cs02} baseline. These are development scores from the best of about 125 variants; no forecast-window score is
+reported. B50, a blend with a second model, is exploratory and not submitted (Appendix~A).
 
 {\footnotesize\textbf{References.} [1] O.~Bachem, M.~Lucic, A.~Krause, \emph{Practical coreset constructions for machine learning},
 arXiv:1703.06476, 2017. [2] D.~P.~Woodruff, \emph{Sketching as a tool for numerical linear algebra}, arXiv:1411.4357, 2014.
@@ -730,5 +870,10 @@ arXiv:2501.02945, 2025. [5] G.~Ke et al., \emph{LightGBM: a highly efficient gra
 [6] Rossmann Store Sales, public dataset, 2015 (also cited in our midterm report).
 [7] C.~Guo, F.~Berkhahn, \emph{Entity embeddings of categorical variables}, arXiv:1604.06737, 2016.
 [8] CSE558 lectures 13--22 (sensitivity sampling, Johnson--Lindenstrauss, sketching for least squares).\par}
+
+%-----------------------------------------------------------------------
+\appendix
+\section{Exploratory research: B50 and R1 (not the submitted model)}
+\input{b50_overview.tex}
 
 \end{document}

@@ -1,8 +1,8 @@
 """Write the three notebooks (then execute them with nbconvert; see README).
 
     notebook/01_endterm_results.ipynb        every table and figure of report/main.pdf, the gate and the leakage check
-    notebook/02_run_frozen_forecaster.ipynb  load the audited blend's models and rebuild its forecast
-    notebook/03_run_b50_forecaster.ipynb     load R1's models and rebuild the final B50 forecast
+    notebook/02_run_frozen_forecaster.ipynb  load the final model's (the audited blend's) models and rebuild its forecast
+    notebook/03_run_b50_forecaster.ipynb     load R1's models and rebuild the exploratory B50 forecast (not the submitted model)
 
 All start with a setup cell that works inside the repository, on a fresh machine and on Colab (it clones the repository
 with a sparse checkout when the files are not found).
@@ -48,10 +48,12 @@ print('found the 3_endsem folder; running from it')""")
 READING_GUIDE = """**Two tracks and four models.**
 * **Track A, the course rubric:** $x^*$ = LightGBM recipe `cs02` (63 leaves, feature fraction 0.2, row bagging) on one fixed
   time split; ridge is the second model; every uniform, hub-stratified and coreset summary is fitted with the same settings.
-* **Track B, the forecaster we submit:** B50, an equal log-space blend of the audited blend and R1. The audited blend is
-  `hp17` (the same LightGBM, tuned) x 3 seeds, blended 0.8 / 0.2 with TabPFN-TS (365- and 730-day contexts, 0.10 each). R1
-  combines boosted trees and neural networks, using a recipe from our study of the public Rossmann data. Test-period sales
-  helped choose R1's design, so B50's gains may be optimistic (`docs/B50_PROVENANCE.md`). We report development scores only.
+* **Track B, the forecaster we submit:** the audited blend, frozen 26 Nov: `hp17` (the same LightGBM, tuned) x 3 seeds, blended
+  0.8 / 0.2 in log space with TabPFN-TS (365- and 730-day contexts, 0.10 each). Its forecast is `final/submission_final.csv`. We
+  report development scores only.
+* **Exploratory, not submitted:** R1 (boosted trees and neural networks, from our study of the public Rossmann data) and B50, an
+  equal log-space blend of the audited blend and R1. R1's design was partly chosen using public sales from the forecast window
+  and development folds, so B50's scores are not independently validated (`docs/B50_PROVENANCE.md`).
 * **Why Track B is not coreset-ed:** TabPFN-TS is pretrained and reads each hub's history at prediction time; it has no training
   loss and no rows to weight, so sensitivities are not defined for it. The rubric also needs the same model refitted for
   5 repeats x 7 sizes x 3 methods."""
@@ -62,9 +64,9 @@ results_cells = [
 This notebook rebuilds every number, table and figure of `report/main.pdf` from the files in this folder. It fits no model:
 the heavy runs (37 origin tables, 260 end-term fits, TabPFN-TS on a GPU, the final retrain) were done on a server and their
 outputs are saved in `results/`, `artifacts/` and `final/`. It runs in under a minute on a laptop or on Colab.
-Notebook 2 re-runs the audited blend. Notebook 3 (`03_run_b50_forecaster.ipynb`) rebuilds the final forecast, B50.
-The B50 rebuild saves reproducible models; it does not establish another accuracy gain. `docs/MODEL_EVIDENCE.md` explains
-the measured improvement and supporting EDA; `docs/FINAL_CHECKLIST.md` lists the remaining team tasks.
+Notebook 2 re-runs the final model, the audited blend. Notebook 3 (`03_run_b50_forecaster.ipynb`) rebuilds the exploratory
+B50 forecast, which is not the submitted model. `docs/METHODOLOGY_FIXES.md` explains the 6-9 Dec 2026 changes;
+`docs/MODEL_EVIDENCE.md` explains the supporting EDA; `docs/FINAL_CHECKLIST.md` lists the remaining team tasks.
 
 """ + READING_GUIDE + """
 
@@ -74,11 +76,11 @@ the measured improvement and supporting EDA; `docs/FINAL_CHECKLIST.md` lists the
 3. Plot 1: rows (uniform, hub-stratified, sensitivity coreset) and columns
 4. Plot 2 and the speed-up table
 5. Coreset: $S$, $\\alpha$, Plots 3-5 and slopes
-6. Leakage check: every decision re-taken without fold 4
+6. Leakage check: every decision re-taken without fold 4, and the untouched-window replication of Track A
 7. Track B: searches, finalists and the experiment ledger
 8. Freeze audit: the gate recomputed from saved out-of-fold predictions
-9. B50: development scores and their limitation
-10. The audited blend: hashes and hard checks"""),
+9. Exploratory: B50 development scores (not the submitted model)
+10. The final model, the audited blend: hashes and hard checks"""),
     setup_cell(("pandas", "matplotlib")),
     code("""import json
 import numpy as np, pandas as pd
@@ -88,8 +90,8 @@ pd.set_option('display.width', 160); pd.set_option('display.max_columns', 30); p
 print(sys.version.split()[0], 'pandas', pd.__version__, 'numpy', np.__version__)"""),
     md("""## 1. Data, split, metric and the pipeline
 One row = (forecast origin, hub, target day). 1,115 hubs, 42-day horizon, 342 feature columns built from history up to the
-origin only. End-term split: train = origins whose label window ends by 2015-05-08; test = 2015-05-09 .. 2015-06-19
-(46,830 rows). Metric: RMSLE = RMSE of `log1p`; $R^2$ on the log scale; closed days kept in test with prediction 0.
+origin only. End-term split: train = origins whose label window ends by 2015-03-27 (the 27 Mar origin, labels 28 Mar-8 May, is a
+training-only holdout); retrospective test window = 2015-05-09 .. 2015-06-19 (46,830 rows). Metric: RMSLE = RMSE of `log1p`; $R^2$ on the log scale; closed days kept in test with prediction 0.
 
 **Why log1p:** volumes are right-skewed and errors should be relative (a miss of 500 orders matters more at a small hub).
 **Why keep closed days:** the forecast file must cover them; they are predicted as exactly 0, so their error is 0, which
@@ -118,9 +120,10 @@ display(Image(FIG / 'fig_feature_groups.png'))"""),
 rows['coreset_minus_uniform'] = rows['sensitivity'] - rows['uniform']
 display(rows.round(4))
 display(Image(FIG / 'fig_plot1_rows.png'))"""),
-    md("""**Reading.** For LightGBM the coreset beats uniform from 5k to 200k rows (by 0.0032 at 50k) and ties at 2k, where a tree
-with min child 80 cannot use the weight variance. Hub-stratified is no better than uniform. For ridge all methods agree:
-a 5k-row ridge is already within 0.003 of the full fit.
+    md("""**Reading (fold 4).** For LightGBM the coreset is below uniform from 5k to 200k rows (by 0.0032 at 50k) and ties at 2k,
+where a tree with min child 80 cannot use the weight variance. Hub-stratified is no better than uniform. For ridge on fold 4
+all methods agree to within 0.004 of the full fit. **Neither pattern fully replicated** on the untouched window (section 6): the
+coreset was not below uniform at 25k and 50k, and ridge was erratic there.
 
 **Columns** (rows fixed at 200k): importance-chosen vs random columns. Trees need original columns, so no random projection."""),
     code("""display(Image(FIG / 'fig_plot1_columns.png'))"""),
@@ -141,13 +144,32 @@ rough model contributes exactly 1). Measured 2.47 and 2.12. For ridge the coeffi
 of the loss gap (theory: about 0.5). For trees the ratio is 0.33 and there is no guarantee; we call the method heuristic
 sensitivity-motivated importance sampling."""),
     md("""## 6. Leakage check: would any decision change without fold 4?
-The end-term test window is also development fold 4. No fold-4 label enters an end-term fit, a sampling probability, a column
-choice, the number of rounds or ridge's lambda, but fold-4 scores were part of earlier recipe decisions. `code/leakage_check.py`
-re-takes each of them with fold 4 removed, from saved files only."""),
+Track A's test window is a *retrospective test window*: it is also development fold 4. No fold-4 label enters an end-term fit, a
+sampling probability, a column choice, the number of rounds or ridge's lambda (these used training-only data), but fold-4 scores
+were part of earlier recipe decisions. `code/leakage_check.py` re-takes each of them with fold 4 removed, from saved files only.
+Track A compares sampling methods under one fixed model."""),
     code("""import leakage_check
 check = leakage_check.run(ROOT)
 display(check)
 print('every decision unchanged without fold 4:', bool(check.same_decision.all()))"""),
+    md("""### 6b. Replication of Track A on an untouched window
+Because fold 4 cannot be made untouched, the whole Track A experiment was repeated on test labels 4 Oct-14 Nov 2014 (39,270 rows,
+935 hubs; 0 days of overlap with any development fold or holdout; 21 training origins, 820,474 rows; seed 20261209). The plan and 24
+pass/fail criteria were committed before scoring (`docs/TRACKA_REPLICATION_PREREG.md`). **It partly replicates:** 20 of 24
+criteria pass and 5 of 7 headline criteria. The structure replicates (Plots 3 and 5, S, slopes, columns, speed-up). The coreset's
+accuracy edge over uniform sampling does not hold at 25k and 50k rows, uniform at 100k beats the 50k coreset, and ridge is far
+more sensitive to the sampling method than on fold 4. Every criterion is in `docs/TRACKA_REPLICATION_RESULTS.md`."""),
+    code("""rep = RES / 'trackA_replication_2014autumn'
+crit = pd.read_csv(rep / 'criteria_results.csv')
+print('criteria:', crit.result.value_counts().to_dict(), '| headline criteria:', crit[crit.headline].result.value_counts().to_dict())
+display(crit[['id', 'headline', 'rule', 'observed', 'result']])
+rr = pd.read_csv(rep / 'results.csv')
+def gap(d):
+    g = d[(d.model == 'lgbm') & d.method.isin(['uniform', 'sensitivity'])].pivot_table(index='m', columns='method', values='test_rmsle', aggfunc='median')
+    return g['sensitivity'] - g['uniform']
+print('LightGBM, coreset minus uniform (median test RMSLE; negative = coreset better):')
+display(pd.DataFrame({'fold 4': gap(et), 'replication': gap(rr)}).round(4))
+display(Image(FIG / 'trackA_rep_vs_fold4_coreset_minus_uniform.png'))"""),
     md("""## 7. Track B: what the searches found
 Gate (fixed before the runs): mean gain over folds 2-4 >= 0.0024 (twice the noise 0.0012), >= 2 of 3 folds improve, same sign on
 seeds 20260807/08/09, still true without open-but-zero rows, fold 5 checked."""),
@@ -176,9 +198,12 @@ display(Image(FIG / 'fig_gate_gains.png'))
 display(Image(FIG / 'fig_model_ladder.png'))"""),
     code("""mix = fa.context_mix_check(panel)
 print(json.dumps(mix, indent=1))"""),
-    md("""## 9. B50: development scores recomputed from saved forecasts
-`code/b50_audit.py` checks the audited blend against the hp17 and TabPFN-TS files. It then recomputes the B50 scores and rules.
-**Test-period sales helped choose R1's design, so these gains may be optimistic.** This isn't an independent test."""),
+    md("""## 9. Exploratory: B50 development scores recomputed from saved forecasts
+**Not the submitted model.** R1's design was partly chosen using public sales from the forecast window and development folds, so
+B50's scores are not independently validated and we do not present them as an improvement. The `audited` column below is the
+final model's as-frozen score; its mean on folds 1-4 is **0.1129**, the primary figure.
+
+`code/b50_audit.py` checks the audited blend against the hp17 and TabPFN-TS files. It then recomputes the B50 scores and rules."""),
     code("""import b50_audit
 b50_table = b50_audit.score_table(b50_audit.load())
 display(b50_table.round(4))
@@ -188,8 +213,9 @@ print(json.dumps(b50_audit.checks(b50_table)['b50'], indent=1))"""),
     md("""### 9b. Like for like: the audited trees trained on every origin
 The table above is the first scoring. Its audited forecasts came from trees trained without the last six weeks of origins
 (the early-stopping holdout was purged even with fixed rounds), while R1 used every origin. `protocol_check/` reran the
-audited trees the production way (the frozen `final_retrain.py`, 5 folds x 3 seeds). These are the numbers the report and
-slides quote: audited 0.1119, B50 0.1060 on folds 1-4, a 5.3% gain; B50 still passes every check."""),
+audited trees the production way (the frozen `final_retrain.py`, 5 folds x 3 seeds). For the final model, 0.1119 is the
+production-way rescore (0.1129 as frozen is the primary figure). B50 0.1060 on folds 1-4 is exploratory and is not quoted as an
+improvement."""),
     code("""pc = ROOT / 'protocol_check'
 display(pd.read_csv(pc / 'prodprotocol_mean_f1-4.csv'))   # 5 decimals as saved; the report rounds the unrounded values to 4
 lfl = pd.read_csv(pc / 'prodprotocol_fold_scores.csv')
@@ -206,16 +232,17 @@ for k, v in man.items():
 print('forecast file sha256', run['submission_sha256'])
 print(json.dumps(json.loads((FIN / 'freeze_checks.json').read_text()), indent=1))"""),
     md("""**Limits kept with the result:** `hp17` was the best of 19 configs and its gain shrank on fresh seeds; the context mix was
-defined after seeing 365 and 730; the weight 0.2 sits in a flat curve; fold 4 is also the end-term test window (no decision changes
+defined after seeing 365 and 730; the weight 0.2 sits in a flat curve; fold 4 is also Track A's retrospective test window (no decision changes
 without it, section 6); folds 1, 4 and 5 are diagnostics, not untouched test sets; the supplied files have no labels for
-the forecast window, and we report no score for it. B50 has a further limit (section 9)."""),
+the forecast window, and we report no score for it. B50 is exploratory (section 9)."""),
 ]
 
 frozen_cells = [
     md("""# CSE558 End-term, group DSC 10 (2 of 3): run the audited blend
 
-The audited blend (frozen 26 Nov) is half of B50, our final forecaster. Notebook 3 rebuilds B50. This notebook loads the three
-audited LightGBM boosters and their exact input matrix, adds the TabPFN-TS forecast, and rebuilds the audited forecast. No training, no server, no feature pipeline: about 10 seconds on a laptop or on Colab.
+The audited blend (frozen 26 Nov) is our final model; its forecast for 20 Jun-31 Jul 2015 is `final/submission_final.csv`.
+Notebook 3 rebuilds the exploratory B50. This notebook loads the three audited LightGBM boosters and their exact input matrix,
+adds the TabPFN-TS forecast, and rebuilds the final forecast. No training, no server, no feature pipeline: about 10 seconds on a laptop or on Colab.
 
 **Formula** (log1p space, closed hub-days exactly 0):
 $$\\hat y = \\exp\\Big(0.8\\cdot\\tfrac13\\textstyle\\sum_{s}\\log(1+\\hat y^{\\,\\mathrm{hp17}}_s) + 0.2\\cdot\\log(1+\\hat y^{\\,\\mathrm{TabPFN\\text{-}TS\\,mix}})\\Big)-1$$
@@ -265,7 +292,11 @@ blend's development scores are in notebook 1, section 8."""),
 ]
 
 b50_cells = [
-    md("""# CSE558 End-term, group DSC 10 (3 of 3): rebuild the final forecast, B50
+    md("""# CSE558 End-term, group DSC 10 (3 of 3): rebuild the exploratory B50 forecast (not the submitted model)
+
+**Status: exploratory research.** The final model is the audited blend (notebook 2, `final/submission_final.csv`). B50's design
+was partly chosen using public sales from the forecast window and development folds; its scores are not independently validated
+and this notebook does not make B50 the submitted model.
 
 $$\\hat y = \\exp\\big(0.5\\,\\log(1+\\hat y^{\\,\\mathrm{audited}}) + 0.5\\,\\log(1+\\hat y^{\\,\\mathrm{R1}})\\big) - 1, \\qquad \\text{closed hub-days} = 0$$
 
@@ -274,13 +305,13 @@ $$\\hat y = \\exp\\big(0.5\\,\\log(1+\\hat y^{\\,\\mathrm{audited}}) + 0.5\\,\\l
   the public Rossmann data, the source of this dataset. We retrained it on the supplied files.
 
 **Limit:** sales from the test periods, including this forecast window, helped choose R1's design. They weren't used to train
-the models for the development scores we report, but those gains may be optimistic. See `docs/B50_PROVENANCE.md`.
+the models, but B50's scores are not independently validated. See `docs/B50_PROVENANCE.md`.
 
 This notebook trains nothing and doesn't need PyTorch. The networks run in NumPy from their saved weights.
 
-**Why the rebuild:** save all 12 R1 models so the selected forecast can be reproduced locally. It closely matches the earlier
+**Why the rebuild:** save all 12 R1 models so the B50 forecast can be reproduced locally. It closely matches the earlier
 B50 predictions; it adds no accuracy result and does not remove the design-selection limitation. See `docs/MODEL_EVIDENCE.md`
-for the supporting EDA, comparisons on matching dates and the blend mathematics."""),
+for the supporting EDA and blend mathematics."""),
     setup_cell(("pandas", "lightgbm", "matplotlib")),
     md("## 1. Each saved R1 model reproduces its forecast, and the blend reproduces the final file"),
     code("""import numpy as np, pandas as pd
@@ -292,7 +323,7 @@ print(f'12 R1 models: largest log difference from their saved forecasts = {worst
 print('rows', len(table), '| same Id order:', table.Id.equals(saved.Id), f'| largest log difference from the final file = {diff:.1e}')
 assert table.Id.equals(saved.Id) and max(diff, worst) < pb.TOLERANCE
 table.head()"""),
-    md("## 2. How B50 compares with the audited blend"),
+    md("## 2. How B50 compares with the final model (the audited blend)"),
     code("""audited = pd.read_csv(ROOT / 'final' / 'submission_final.csv')
 is_open = table.OrderVolume > 0
 change = np.log1p(table.OrderVolume[is_open]) - np.log1p(audited.OrderVolume[is_open])
@@ -308,7 +339,7 @@ for ax, hub in zip(axes, (1, 262, 817)):
     h = hist[(hist.HubID == hub) & (hist.Date > hist.Date.max() - pd.Timedelta(days=120))]
     f = frame[frame.HubID == hub]
     ax.plot(h.Date, h.OrderVolume, color='0.45', lw=1, label='history (actual)')
-    ax.plot(f.Date, f.OrderVolume, color='#1B36C4', lw=1.4, label='B50 forecast')
+    ax.plot(f.Date, f.OrderVolume, color='#1B36C4', lw=1.4, label='B50 forecast (exploratory)')
     ax.set_ylabel(f'hub {hub}')
 axes[0].legend(loc='upper left'); axes[-1].set_xlabel('date')
 plt.tight_layout(); plt.show()"""),

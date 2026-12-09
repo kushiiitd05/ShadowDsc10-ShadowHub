@@ -2,28 +2,32 @@
 
 Four levels, from cheapest to full.
 
-**What rebuilding B50 means.** The packaging run saved R1's 12 trained models and their inputs. Inference now reproduces the
-chosen forecast locally. It retains the recipe and does not add an accuracy result or remove the design-selection limit in
-`docs/B50_PROVENANCE.md`. The supporting evidence and blend mathematics are in `docs/MODEL_EVIDENCE.md`.
+**The final model is the audited blend** (`final/`, forecast `final/submission_final.csv`). Notebook 2 and
+`code/model/predict_frozen.py` rebuild it exactly.
+
+**What rebuilding B50 means (exploratory, not the submitted model).** The packaging run saved R1's 12 trained models and their
+inputs. Inference reproduces the B50 forecast locally. It retains the recipe and does not add an accuracy result or remove the
+design-selection limit in `docs/B50_PROVENANCE.md`. The supporting evidence and blend mathematics are in
+`docs/MODEL_EVIDENCE.md`.
 
 ## Level 0: anywhere, including Colab (no setup)
-Open `notebook/01_endterm_results.ipynb`, `notebook/02_run_frozen_forecaster.ipynb` or
-`notebook/03_run_b50_forecaster.ipynb` (on Colab: File > Open notebook >
+Open `notebook/01_endterm_results.ipynb`, `notebook/02_run_frozen_forecaster.ipynb` (the final model) or
+`notebook/03_run_b50_forecaster.ipynb` (exploratory B50) (on Colab: File > Open notebook >
 GitHub, repository `kushiiitd05/ShadowDsc10-ShadowHub`). The first cell finds the `3_endsem` folder. If the folder is
 missing, the cell clones the repository with a sparse checkout (`3_endsem/` and `1_midterm/data/raw/`, about 200 MB including git history) and
 installs any missing package (`lightgbm`, `pyarrow`). Notebook 1 rebuilds every table and figure from the saved outputs.
-Notebook 2 loads the three audited boosters and their exact input matrix and rebuilds `final/submission_final.csv`, with a
-maximum log difference of 0.0. Notebook 3 rebuilds the final B50 forecast, `final_b50/submission_b50.csv`, from 12 saved models.
-It doesn't need PyTorch.
+Notebook 2 loads the three audited boosters and their exact input matrix and rebuilds the final forecast
+`final/submission_final.csv`, with a maximum log difference of 0.0. Notebook 3 rebuilds the exploratory B50 forecast,
+`final_b50/submission_b50.csv`, from 12 saved models. It doesn't need PyTorch.
 
 ## Level 1: rebuild the report's numbers and figures (laptop, under a minute)
 Needs Python 3.11 or newer (`pip install -r requirements.txt`).
 
 ```bash
 cd 3_endsem
-python code/model/predict_frozen.py  # frozen boosters + input matrix + TabPFN-TS -> the audited half of B50, checked exactly
-python code/model/predict_b50.py     # 12 R1 models + the audited blend -> the final B50 file, checked
-python code/b50_audit.py             # B50 development scores and rules -> results/b50_*
+python code/model/predict_frozen.py  # frozen boosters + input matrix + TabPFN-TS -> the final forecast, checked exactly
+python code/model/predict_b50.py     # exploratory: 12 R1 models + the audited blend -> the B50 file, checked
+python code/b50_audit.py             # exploratory: B50 development scores and rules -> results/b50_* (also holds the audited blend's as-frozen fold scores)
 python code/freeze_audit.py          # gate, context mix and rehearsal checks -> results/audit_*.csv, audit_summary.json
 python code/leakage_check.py         # every decision re-taken without fold 4 -> results/leakage_check_without_fold4.csv
 python code/feature_importance.py    # split gain by feature group -> results/feature_group_importance.csv
@@ -36,8 +40,8 @@ cd report && tectonic main.tex       # report/main.pdf
 Inputs:
 - `results/`: the end-term run and the search tables.
 - `artifacts/`: out-of-fold predictions, TabPFN-TS forecast-window predictions and the rehearsal outputs.
-- `final/`: the audited models, their input matrix and the forecast.
-- `final_b50/`: R1's 12 models, their inputs and the final B50 forecast.
+- `final/`: the final model (the audited blend): its boosters, input matrix and forecast.
+- `final_b50/`: exploratory: R1's 12 models, their inputs and the B50 forecast.
 - `../1_midterm/data/raw/`: the raw data. The supplied forecast frame has no labels.
 
 ## Level 2: check the frozen artifact
@@ -75,8 +79,14 @@ and `MANIFEST.sha256`). Documentation and notebook-generation text may be update
    `python g8_final/export_forecast_matrix.py <proj_root> <freeze_dir> forecast_matrix_open.parquet`
 6. **End-term.** `code/endterm/endterm_exp.py` runs 5 repeats x 7 sizes x 3 methods x 2 models, plus the columns
    experiment. `make_plots.py` draws the plots. `test_coreset.py` checks that S lies in [2, 6].
+   **Replication on an untouched window:** `code/endterm/build_replication_fold.py` builds the fold file for the 2014-10-03 origin
+   into a new folder; `endterm_exp.py --fold 6 --seed0 20261209 --fold-dir <that folder>` runs the same experiment, and
+   `replication_report.py` writes `results/trackA_replication_2014autumn/criteria_results.csv` and the comparison tables. Results and
+   caveats: `docs/TRACKA_REPLICATION_RESULTS.md`. The replication tests need the server data: run them with
+   `SHADOWHUB_PROJ=<proj_root> TRACKA_REP_FOLDS=<fold folder>` (146 pass with them; without them 139 pass and 7 skip).
+   Weighted LightGBM refits (the coreset fits) are not bit-repeatable under multithreading, up to 0.00065 RMSLE on one fit.
 
-7. **R1.** `code/model/b50/` has the recipe, settings and packaging code. It needs a server and a GPU, plus a prepared
+7. **R1 (exploratory, not the submitted model).** `code/model/b50/` has the recipe, settings and packaging code. It needs a server and a GPU, plus a prepared
    `arms/` folder (`convert.py`). `docs/B50_PROVENANCE.md` explains where the design came from and its limits.
 
 Software used for the final retrain of the audited blend: Python 3.11.18, LightGBM 4.7.0, numpy 1.25.2, pandas 2.3.3, scikit-learn 1.7.2 (also

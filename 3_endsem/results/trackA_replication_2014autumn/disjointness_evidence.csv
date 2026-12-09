@@ -1,0 +1,19 @@
+kind,window,start,end,overlap_days_with_replication,gap_days_to_replication
+Track A / forecaster development window,fold 1 labels,2015-01-03,2015-02-13,0,50
+Track A / forecaster development window,fold 1 tuning holdout,2014-05-19,2014-06-29,0,97
+Track A / forecaster development window,fold 2 labels,2015-02-14,2015-03-27,0,92
+Track A / forecaster development window,fold 2 tuning holdout,2015-01-03,2015-02-13,0,50
+Track A / forecaster development window,fold 3 labels,2015-03-28,2015-05-08,0,134
+Track A / forecaster development window,fold 3 tuning holdout,2015-02-14,2015-03-27,0,92
+Track A / forecaster development window,fold 4 labels,2015-05-09,2015-06-19,0,176
+Track A / forecaster development window,fold 4 tuning holdout,2015-03-28,2015-05-08,0,134
+Track A / forecaster development window,fold 5 labels,2014-06-20,2014-07-31,0,65
+Track A / forecaster development window,fold 5 tuning holdout,2014-05-05,2014-06-15,0,111
+Track A / forecaster development window,Track A main run tuning holdout,2015-03-28,2015-05-08,0,134
+replication training-side holdout,replication tuning holdout,2014-05-19,2014-06-29,0,97
+R1 design study window (Track B only),R1 design study window (origin 2014-06-13),2014-06-14,2014-07-31,0,65
+R1 design study window (Track B only),R1 design study window (origin 2014-07-31),2014-08-01,2014-09-17,0,17
+R1 design study window (Track B only),R1 design study window (origin 2014-09-17),2014-09-18,2014-11-04,32,0
+R1 design study window (Track B only),R1 design study window (origin 2015-01-20),2015-01-21,2015-03-09,0,68
+R1 design study window (Track B only),R1 design study window (origin 2015-03-09),2015-03-10,2015-04-26,0,116
+R1 design study window (Track B only),R1 design study window (origin 2015-04-26),2015-04-27,2015-06-13,0,164

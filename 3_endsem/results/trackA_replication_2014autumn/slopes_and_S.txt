@@ -1,0 +1,6 @@
+lgbm: log-log slope of Plot 3 coreset -0.66, uniform -0.54; Plot 5 coreset -0.16, uniform -0.17; ratio Plot5/Plot3 (coreset) 0.24
+ridge: log-log slope of Plot 3 coreset -1.13, uniform -1.12; Plot 5 coreset -0.52, uniform -0.50; ratio Plot5/Plot3 (coreset) 0.46
+              S  alpha_max
+model                     
+lgbm   2.511653   2.341624
+ridge  2.246903   1.027428

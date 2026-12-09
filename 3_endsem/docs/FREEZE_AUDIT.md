@@ -1,5 +1,9 @@
 # Freeze audit of the forecaster (26 Nov 2026)
 
+> **Status, 9 Dec 2026.** This audit covers the audited blend, which is now the **final model** (forecast
+> `final/submission_final.csv`). Section 8 records B50, which was chosen on 30 Nov and is now exploratory research, not the
+> submitted model; see `B50_PROVENANCE.md` and `METHODOLOGY_FIXES.md`. The audit text below is unchanged history.
+
 **Candidate.** Three-seed LightGBM `hp17` (80%) + equal log-space average of TabPFN-TS 365-day and 730-day contexts (20%).
 For hub h and day t, with l(x) = log1p(x):
 
@@ -59,7 +63,7 @@ Gate verdicts: **candidate PASSES** every condition; fallback `hp17` + TabPFN 36
 - The 365/730 mix was defined after both results were seen (one post-hoc variant).
 - The weight 0.2 was the middle of {0.1, 0.2, 0.3} on folds 2-4, which include fold 4; the curve is flat (0.0031-0.0034 on the 365 input).
 - TabPFN-TS was configured on a fold-4, 100-hub smoke run (a small leak of fold 4 into the configuration).
-- Fold 4 shaped earlier recipe choices and is also the end-term test window. Fold 5 covers a different population (935 of 1,115 hubs, 9 open-zero rows).
+- Fold 4 shaped earlier recipe choices and is also Track A's retrospective test window. Fold 5 covers a different population (935 of 1,115 hubs, 9 open-zero rows).
 - Experiments that fed the choice: 20 random-search configs, 8 neighbours, 80 Optuna trials, three TabPFN-TS context lengths (+ mixes), a weight grid, one post-hoc mix, and about 40 ideas in `results/experiment_ledger.md`.
 - **Folds 1, 4 and 5 are confirmation diagnostics, not untouched test sets. The supplied files have no labels for the forecast window, and this project reports no score for it.**
 - Fold 1 (winter, year-end): the candidate is better than `cs02` (+0.0031) but 0.0027 worse than `hp17` alone. The forecast window is summer, has no regional holidays, and fold 5 (season-matched) improves on every seed. That is why we accept this. Whether TabPFN-TS generally hurts winter and year-end is only partly supported: the 365-day input loses on fold 1, the 730-day and mixed inputs do not.
@@ -125,7 +129,7 @@ presentation, source-backed comparisons and the exclusive timing run.
    rounds, 24 threads). Against `hp17` on the same seed they gained +0.0001 to +0.0007 on folds 2-4, between -0.0057 and
    +0.0013 on fold 1, and between -0.0028 and +0.0006 on fold 5 (`results/g6c_finalists_5folds.csv`). None comes near the
    gate, so the frozen recipe stays.
-2. **Leakage check (fold 4 = end-term test window).** Every decision that used fold-4 scores was re-taken with fold 4 removed
+2. **Leakage check (fold 4 = Track A's retrospective test window).** Every decision that used fold-4 scores was re-taken with fold 4 removed
    (`code/leakage_check.py`, `results/leakage_check_without_fold4.csv`). None changes. The frozen blend passes on folds 2-3
    alone with +0.0050, every seed positive and fold 5 positive. `hp17` alone still fails.
 3. **Re-running the frozen models from the repository.** `code/model/g8_final/export_forecast_matrix.py` wrote the exact
@@ -138,7 +142,11 @@ presentation, source-backed comparisons and the exclusive timing run.
 
 The decision in section 6 is unchanged: **GO**, with the same single condition.
 
-## 8. After the freeze: B50 (30 Nov 2026)
+## 8. After the freeze: B50 (30 Nov 2026; demoted to exploratory on 6-9 Dec 2026)
+**Update, 6-9 Dec 2026: the decision in item 1 below was reversed.** B50 is now exploratory research and the audited blend is the
+final model, because R1's design was partly chosen using public sales from the forecast window and development folds (item 3).
+The text below is the original record.
+
 **This audit covers the audited blend in `final/`, which hasn't changed. It doesn't cover R1, the other half of B50.**
 1. **Decision.** B50 is the chosen final forecaster. B50 is the equal log-space blend of the audited blend and R1.
    This replaces "no further model search" in section 6, but the GO decision still covers only the audited blend.
