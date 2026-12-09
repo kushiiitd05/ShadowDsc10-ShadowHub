@@ -1,0 +1,25 @@
+id,headline,claim,rule,observed,result
+A1,True,"the 50k coreset beats uniform sampling (abstract, Plot 1 table: -0.0032)","LightGBM median test RMSLE, coreset < uniform at m = 50k",coreset 0.0984 vs uniform 0.0976 (diff +0.0008),FAIL
+A2,True,the coreset beats uniform at every mid size (abstract; Plot 1 caption: 5k-100k),"coreset < uniform at all of 5k, 10k, 25k, 50k, 100k","coreset-uniform at 5k,10k,25k,50k,100k: -0.0026, -0.0018, 0.0005, 0.0008, -0.0011",FAIL
+A3,False,the coreset wins from 5k to 200k rows (Reading paragraph),coreset < uniform at m = 200k,coreset 0.0942 vs uniform 0.0971 (diff -0.0030),PASS
+A4,False,at 2k the coreset ties or loses,coreset - uniform at 2k >= -0.002,coreset-uniform at 2k +0.0004,PASS
+A5,False,hub-stratified sampling is no better than uniform,mean over the 7 sizes of (hub-stratified - uniform) >= -0.001,mean over 7 sizes of hub-stratified-uniform -0.0005,PASS
+A6,True,a 50k coreset (4.4% of the rows) is close to the full model (abstract: within 0.0048),(coreset 50k - full) / full <= 0.1,"coreset 50k 0.0984, full 0.0932, gap +0.0052 = 5.6%",PASS
+A7,False,"to match the 50k coreset, uniform needs 100k-200k rows",uniform at 100k >= coreset at 50k,coreset 50k 0.0984 vs uniform 100k 0.0967,FAIL
+A8,False,the tree model is 36% lower in RMSLE than ridge,full LightGBM RMSLE <= 0.8 x full ridge RMSLE,LightGBM 0.0932 vs ridge 0.1493: 37.6% lower,PASS
+B1,False,"ridge: all methods lie within 0.003 of the full model from 5k rows, sampling barely matters",max |median - full ridge| over methods and sizes >= 5k <= 0.005,largest |median - full ridge 0.1493| over 3 methods x sizes >= 5k: 0.0297,FAIL
+B2,False,"ridge: the build costs more than the full fit, so sampling saves nothing",ridge coreset build + train > full ridge fit time at every size,ridge full fit 4.23 s; coreset build+train 20.18-21.50 s,PASS
+C1,True,importance-chosen columns beat random columns,"importance < random in median test RMSLE at every k in {10, 20, 40, 80, 160}","importance vs random at k=10,20,40,80,160: 0.1017/0.1949, 0.0976/0.1949, 0.0950/0.1285, 0.0949/0.1273, 0.0926/0.1035",PASS
+C2,False,"fewer than half of the columns carry almost all of the signal (k=160: 0.1058, k=40: 0.1102)",importance columns within 7% (k=160) and 15% (k=40) of the full model,"importance columns above full (0.0932): k=160 -0.6%, k=40 2.0%",PASS
+D1,True,"S lies in [2, 6] for both models",every repetition and size: 2 <= S <= 6 (also enforced by test_coreset.py),S min-max over all repetitions and sizes: lgbm 2.497-2.532; ridge 2.239-2.257,PASS
+D2,False,"rough LightGBM models are rough (alpha_max 2.45), a 20k-row ridge is almost optimal (1.01)","median alpha_max: LightGBM >= 1.5, ridge <= 1.1","median alpha_max: lgbm 2.342, ridge 1.027",PASS
+E1,False,Plot 3 (LightGBM): the coreset's training-loss gap is lower at every size,coreset < uniform at all 7 sizes,"LightGBM train gap, coreset/uniform at 2k..200k: 1.660/1.926, 1.044/1.285, 0.749/1.008, 0.465/0.657, 0.284/0.437, 0.164/0.272, 0.066/0.146",PASS
+E2,False,Plot 5 (LightGBM): the coreset's test predictions are closer to x* at every size,coreset < uniform at all 7 sizes,"LightGBM prediction distance, coreset/uniform at 2k..200k: 0.0096/0.0100, 0.0073/0.0080, 0.0066/0.0070, 0.0057/0.0058, 0.0050/0.0054, 0.0049/0.0050, 0.0044/0.0045",PASS
+E3,True,gaps and model differences fall with m: all log-log slopes of Plots 3 and 5 are negative,"8 slopes (2 models x 2 methods x Plots 3, 5) all < 0",slopes: lgbm sensitivity train_gap -0.66; lgbm sensitivity test_pred_l2 -0.16; lgbm uniform train_gap -0.54; lgbm uniform test_pred_l2 -0.17; ridge sensitivity train_gap -1.13; ridge sensitivity param_l2 -0.52; ridge uniform train_gap -1.12; ridge uniform param_l2 -0.50,PASS
+E4,False,Plot 3 (LightGBM): the coreset closes the gap faster (slope -0.59 vs -0.48),coreset slope < uniform slope,"LightGBM Plot 3 slope coreset -0.66, uniform -0.54",PASS
+E5,False,ridge: parameter error falls at about half the rate of the loss gap (ratio 0.66 vs 0.5),"ridge coreset slope ratio Plot5/Plot3 in [0.25, 0.75]",ridge Plot5/Plot3 slope ratio (coreset) 0.46,PASS
+E6,False,for trees the slope ratio is smaller than for ridge (0.33 vs 0.66),LightGBM ratio < ridge ratio,"slope ratio Plot5/Plot3 (coreset): LightGBM 0.24, ridge 0.46",PASS
+E7,False,ridge: the coreset helps the training gap at small sizes (0.030 vs 0.084 at 2k),"ridge train gap, coreset < uniform at 2k",ridge train gap at 2k: coreset 0.1035 vs uniform 0.2708,PASS
+F1,True,the 50k coreset is 2.75x faster than the full fit including its build,"LightGBM coreset speed-up at 50k in (1.0, 10.0)",LightGBM coreset speed-up at 50k incl. build 4.24x (full fit 64.1 s),PASS
+F2,False,uniform is always faster than the coreset (no build),LightGBM uniform speed-up > coreset speed-up at 2k-100k,"uniform/coreset speed-up at 2k..100k: 47.65/7.29, 17.69/6.25, 13.66/4.99, 10.37/4.71, 8.29/4.24, 6.53/3.66",PASS
+F3,False,the coreset is faster than the full fit from 10k to 200k (3.25x ... 1.85x),"LightGBM coreset speed-up > 1 at 10k, 25k, 50k, 100k, 200k","LightGBM coreset speed-up at 10k..200k: 4.99, 4.71, 4.24, 3.66, 2.10",PASS
