@@ -26,7 +26,7 @@ const HEX = { teal: "1F8A84", logo: "3FADA8", dark: "1E5B57", tint: "EFF6F6", li
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";            // 13.333 x 7.5 in
-pres.title = "Smaller data, same forecast: coresets and B50 (DSC 10)";
+pres.title = "Smaller data, same forecast: coresets and the final forecaster (DSC 10)";
 pres.author = "Group DSC 10";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
@@ -125,14 +125,14 @@ pres.addSection({ title: "Cover" });
     text(s, n, 0.7, 3.85 + i * 0.36, 4.0, 0.34, { size: 14, color: HEX.white });
     text(s, r, 4.9, 3.85 + i * 0.36, 2.2, 0.34, { size: 14, color: HEX.white });
   });
-  s.addNotes("Introduce the group. Two tracks: Track A is the course rubric (coresets for a fixed LightGBM), Track B is the forecaster we submit (B50). 7 minutes, 9 slides.");
+  s.addNotes("Introduce the group. Two tracks: Track A is the course rubric (coresets for a fixed LightGBM), Track B is the forecaster we submit (the audited blend of tuned LightGBM and TabPFN-TS). 7 minutes, 9 slides.");
 }
 
 // ------------------------------------------------------------------ 1. data and problem
 pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
 {
   const s = contentSlide("1,115 hubs, 42 days ahead, one fixed time split",
-    "Each row is one hub on one future day, seen from a forecast origin. Features use history up to the origin only, plus flags the business knows in advance: open days, promotions, holidays. We split once by time and never move the split. The last origin before the test window (27 Mar, labels 28 Mar to 8 May) is held out only to choose the number of rounds; the test window is 9 May to 19 Jun. The test window is also one of our development folds; we re-took every model decision without it, and none changed.");
+    "Each row is one hub on one future day, seen from a forecast origin. Features use history up to the origin only, plus flags the business knows in advance: open days, promotions, holidays. We split once by time and never move the split. The last origin before the test window (27 Mar, labels 28 Mar to 8 May) is held out only to choose the number of rounds; the test window is 9 May to 19 Jun. The test window is a retrospective one: it was also one of our development folds. We re-took every model decision that used it, without it, and none changed. The coreset rounds, ridge lambda and sensitivities used training data only.");
   stat(s, 0.6, 1.45, 2.6, "1,115", "retail hubs, daily orders\n1 Jan 2013 – 19 Jun 2015");
   stat(s, 3.45, 1.45, 2.4, "42 days", "forecast horizon from\neach origin");
   stat(s, 6.15, 1.45, 3.6, "387.7 M", "cells after encoding:\n1,133,640 rows × 342 columns");
@@ -140,18 +140,18 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
   const ty = 3.35, x0 = 0.6, x1 = 12.73, total = x1 - x0;
   const seg = [[0.68, "Training labels  ·  Jan 2013 – 27 Mar 2015", HEX.teal, HEX.white],
                [0.15, "Tuning holdout\n28 Mar – 8 May", "B7DCD9", HEX.dark],
-               [0.17, "Test: 9 May – 19 Jun\n46,830 rows", HEX.dark, HEX.white]];
+               [0.17, "Retrospective test\n9 May – 19 Jun\n46,830 rows", HEX.dark, HEX.white]];
   let cx = x0;
   seg.forEach(([frac, label, fill, col]) => {
     const w = total * frac - 0.04;
     s.addShape(pres.shapes.RECTANGLE, { x: cx, y: ty, w, h: 0.78, fill: { color: fill }, line: { color: fill }, objectName: name("seg") });
-    text(s, label, cx + 0.12, ty, w - 0.2, 0.78, { size: 13, bold: true, color: col, valign: "middle" });
+    text(s, label, cx + 0.12, ty, w - 0.2, 0.78, { size: label.includes("Retrospective") ? 12 : 13, bold: true, color: col, valign: "middle" });
     cx += total * frac;
   });
-  text(s, "Fixed once, before any end-term run; every method and every repeat uses this split. Test rows are only scored.", 0.6, 4.2, 11.0, 0.3, { size: 12, color: HEX.grey, italic: true });
+  text(s, "Fixed once, before any end-term run; every method and every repeat uses this split. Test rows are only scored. The window was also development fold 4; no decision changes without it.", 0.6, 4.2, 11.8, 0.4, { size: 12, color: HEX.grey, italic: true });
   darkBar(s, 0.6, 4.75, 7.3, 1.05, "Problem", "For each hub, predict log(1 + orders) on each of the next 42 days after a forecast origin. Metric: RMSLE, lower is better.");
   headed(s, 8.15, 4.75, 4.58, 1.75, "Why a log target and a time split", "Volumes are skewed and errors are relative. A random split would leak the future into training.", { size: 13 });
-  source(s, "report §1; results/leakage_check_without_fold4.csv");
+  source(s, "report §1; results/leakage_check_without_fold4.csv; ledger section E");
 }
 
 // ------------------------------------------------------------------ 2. model
@@ -166,7 +166,7 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
   headed(s, 0.6, 5.0, 6.6, 1.45, "Link to our midterm", "Promotion lift falls from 60% on Monday to 22% on Friday: weekday and promotion must be modelled together.");
   figure(s, FIG("fig_feature_groups.png"), 7.55, 1.5, 5.18, 1.636, "Share of split gain by feature group");
   text(s, "Split gain by feature group: hub × weekday × promotion 46%, rolling levels 22%, promotion calendar 8%", 7.55, 4.75, 5.18, 0.6, { size: 12, color: HEX.grey });
-  source(s, "results/endterm_run1_results.csv, results/feature_group_importance.csv");
+  source(s, "results/endterm_run1_results.csv, results/feature_group_importance.csv; test = retrospective test window (fold 4)");
 }
 
 // ------------------------------------------------------------------ 3. sampling + plot 1
@@ -182,7 +182,7 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
   text(s, "coreset vs uniform at 50k rows (full data 0.1022)", 0.8, 5.95, 2.55, 0.5, { size: 11, color: HEX.grey });
   headed(s, 3.65, 5.35, 2.85, 1.15, "Why it suits our data", "10 of 168 forecast days carry 28% of the squared error.", { size: 12 });
   headed(s, 6.7, 5.35, 2.6, 1.15, "Columns too", "40 importance columns 0.1102 vs 40 random 0.1770.", { size: 12 });
-  source(s, "report Table 2; results/endterm_run1_results.csv");
+  source(s, "report Table 2; results/endterm_run1_results.csv; test = retrospective test window (fold 4)");
 }
 
 // ------------------------------------------------------------------ 4. time
@@ -200,7 +200,7 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
             ["200k", "10.2 s", "21.8 s", "0.1045", "1.85×", "1.63×"]], 7.95, 1.45, 4.78, [0.62, 0.8, 0.8, 0.86, 0.86, 0.84], { highlight: 2, rowH: 0.44, size: 13 });
   card(s, 7.95, 4.75, 4.78, 0.95, { fill: HEX.amberTint, line: "EBD3A8" });
   text(s, "Timings come from a shared server; ratios are stable, an exclusive rerun is pending.", 8.15, 4.82, 4.4, 0.8, { size: 12, color: HEX.amber, valign: "middle" });
-  source(s, "results/endterm_run1_speedup.csv");
+  source(s, "results/endterm_run1_speedup.csv; RMSLE on the retrospective test window (fold 4)");
 }
 
 // ------------------------------------------------------------------ 5. coreset 1/3
@@ -270,22 +270,24 @@ pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
             ["End-to-end time", "59.7 s", "21.6 s", "2.75× faster"]], 0.6, 3.95, 7.6, [2.1, 1.7, 2.1, 1.7], { rowH: 0.44 });
   headed(s, 8.45, 3.95, 4.28, 1.15, "Against uniform", "Uniform needs 2–4× as many rows to match the coreset's error.");
   headed(s, 8.45, 5.25, 4.28, 1.15, "For ridge", "Don't sample: the full fit is already faster.");
-  source(s, "report §10; results/endterm_run1_speedup.csv");
+  text(s, "One fixed model throughout. A pre-registered replication on an autumn-2014 window is being added.", 0.6, 5.85, 7.6, 0.5, { size: 12, color: HEX.grey, italic: true });
+  // PHASE2: replace the line above with the replication verdict
+  source(s, "report §10; results/endterm_run1_speedup.csv; test = retrospective test window (fold 4)");
 }
 
-// ------------------------------------------------------------------ 9. B50
+// ------------------------------------------------------------------ 9. final model
 pres.addSection({ title: "Beyond the rubric" }); currentSection = "Beyond the rubric";
 {
-  const s = contentSlide("Beyond the rubric: B50 cuts development error by 5.3%",
-    "The coreset study kept one model fixed. Here we improve the forecaster itself. B50 averages, in log space, our audited blend (tuned LightGBM plus TabPFN-TS, a pretrained model that reads each hub's history) and R1 (LightGBM plus embedding networks). On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0942. Across four development folds, compared like for like, B50 is 5.3% below the audited blend. These are development results: R1's design was partly chosen using test-period sales in our Rossmann study, so the gain may be optimistic. The saved models reproduce the forecast locally.");
+  const s = contentSlide("Beyond the rubric: our final forecaster is the audited blend",
+    "The coreset study kept one model fixed. This is the forecaster we submit. It averages, in log space, three tuned LightGBM seeds with TabPFN-TS, a pretrained model that reads each hub's recent history; the weights are 0.8 and 0.2. Our EDA supports weekday-promotion interactions, which the trees already represent. On the same May-to-June window its RMSLE is 0.0999, against 0.1022 for the full coreset-study model, and its mean over four development folds is 0.1129. These are development results: we picked this recipe among about 125 variants on the same folds, and May to June is also a development fold. We report no score for the forecast window. If asked: retraining its trees on every origin, the production way, gives 0.1119 on the four-fold mean.");
   card(s, 0.6, 1.45, 6.1, 2.35);
-  text(s, "The B50 equation  (z = log(1 + ŷ), closed days = 0)", 0.8, 1.55, 5.8, 0.34, { size: 13, bold: true, color: HEX.dark });
-  const eq = (parts, y) => text(s, parts, 0.8, y, 5.8, 0.42, { size: 17 });
-  eq([{ text: "z", options: { italic: true } }, { text: "B50", options: { subscript: true } }, { text: " = 0.5 · " }, { text: "z", options: { italic: true } }, { text: "A", options: { subscript: true } }, { text: " + 0.5 · " }, { text: "z", options: { italic: true } }, { text: "R1", options: { subscript: true } }], 2.0);
-  eq([{ text: "z", options: { italic: true } }, { text: "A", options: { subscript: true } }, { text: " = 0.8 · avg(tuned LightGBM) + 0.2 · TabPFN-TS" }], 2.5);
-  eq([{ text: "z", options: { italic: true } }, { text: "R1", options: { subscript: true } }, { text: " = 0.7 · avg(6 LightGBM) + 0.3 · avg(6 nets)" }], 3.0);
+  text(s, "The final-model equation  (z = log(1 + ŷ), closed days = 0)", 0.8, 1.55, 5.8, 0.34, { size: 13, bold: true, color: HEX.dark });
+  const eq = (parts, y, size = 17) => text(s, parts, 0.8, y, 5.8, 0.42, { size });
+  eq([{ text: "z", options: { italic: true } }, { text: "final", options: { subscript: true } }, { text: " = 0.8 · avg(3 seeds of tuned LightGBM) + 0.2 · TabPFN-TS" }], 2.05, 16);
+  eq([{ text: "TabPFN-TS = equal log mix of its 365-day and 730-day contexts" }], 2.65, 14);
+  text(s, "Frozen 26 Nov 2026; forecast file final/submission_final.csv.", 0.8, 3.2, 5.8, 0.35, { size: 12, color: HEX.grey, italic: true });
   // shares as a 100% bar
-  const shares = [[0.40, "tuned LightGBM", HEX.teal], [0.10, "TabPFN-TS", "6BC0BB"], [0.35, "R1 trees", HEX.dark], [0.15, "R1 nets", HEX.grey]];
+  const shares = [[0.80, "tuned LightGBM, 3 seeds", HEX.teal], [0.10, "TabPFN-TS 365 d", "6BC0BB"], [0.10, "TabPFN-TS 730 d", HEX.dark]];
   let bx = 0.6;
   shares.forEach(([f, l, c]) => {
     const w = 6.1 * f - 0.03;
@@ -293,22 +295,22 @@ pres.addSection({ title: "Beyond the rubric" }); currentSection = "Beyond the ru
     text(s, `${Math.round(f * 100)}%`, bx, 3.98, w, 0.48, { size: 13, bold: true, color: HEX.white, align: "center", valign: "middle" });
     bx += 6.1 * f;
   });
-  let kx = 0.6;
-  shares.forEach(([f, l, c]) => {
-    s.addShape(pres.shapes.RECTANGLE, { x: kx, y: 4.62, w: 0.16, h: 0.16, fill: { color: c }, line: { color: c }, objectName: name("key") });
-    text(s, l, kx + 0.22, 4.55, 1.35, 0.3, { size: 11, color: HEX.grey });
-    kx += 1.55;
+  const keyX = [0.6, 2.75, 4.45];
+  shares.forEach(([f, l, c], i) => {
+    s.addShape(pres.shapes.RECTANGLE, { x: keyX[i], y: 4.62, w: 0.16, h: 0.16, fill: { color: c }, line: { color: c }, objectName: name("key") });
+    text(s, l, keyX[i] + 0.22, 4.55, 1.7, 0.3, { size: 11, color: HEX.grey });
   });
   headed(s, 0.6, 5.05, 6.1, 1.45, "What supports it", "Midterm: promotion lift 60% Mon vs 22% Fri. In the trees, hub × weekday × promotion profiles carry 46% of split gain.", { size: 13 });
   table(s, [["Model", "9 May–19 Jun", "Mean, folds 1–4"],
             ["Track A: full cs02", "0.1022", "–"],
             ["Track A: 50k coreset", "0.1070", "–"],
-            ["Audited blend", "0.0974", "0.1119"],
-            ["B50 (submitted)", "0.0942", "0.1060"]], 6.95, 1.45, 5.78, [2.5, 1.6, 1.68], { highlight: 3, rowH: 0.46 });
-  card(s, 6.95, 4.05, 5.78, 1.3, { fill: HEX.amberTint, line: "EBD3A8" });
-  text(s, "Development results, like for like (audited trees trained on every origin). R1's design was partly chosen with test-period sales, so the gain may be optimistic (report §6).", 7.15, 4.12, 5.4, 1.15, { size: 12, color: HEX.amber, valign: "middle" });
-  text(s, "Compare within a column: the first is one window, the second a four-fold average.", 6.95, 5.5, 5.78, 0.6, { size: 12, color: HEX.grey, italic: true });
-  source(s, "protocol_check/prodprotocol_fold_scores.csv; results/endterm_run1_results.csv; report §6");
+            ["Final: audited blend", "0.0999", "0.1129"],
+            ["Same, trees retrained*", "0.0974", "0.1119"]], 6.95, 1.45, 5.78, [2.5, 1.6, 1.68], { highlight: 2, rowH: 0.46 });
+  text(s, "*on every origin (the production way): a rescore. The row above is the frozen forecast.", 6.95, 3.82, 5.78, 0.3, { size: 11, color: HEX.grey, italic: true });
+  card(s, 6.95, 4.25, 5.78, 1.3, { fill: HEX.amberTint, line: "EBD3A8" });
+  text(s, "Development results. The recipe was the best of about 125 variants scored on these folds, and 9 May–19 Jun is also development fold 4 (report §6).", 7.15, 4.32, 5.4, 1.15, { size: 12, color: HEX.amber, valign: "middle" });
+  text(s, "Compare within a column: the first is one window, the second a four-fold average.", 6.95, 5.7, 5.78, 0.5, { size: 12, color: HEX.grey, italic: true });
+  source(s, "results/b50_fold_scores.csv (audited); protocol_check/prodprotocol_fold_scores.csv; results/endterm_run1_results.csv; report §6");
 }
 
 // ------------------------------------------------------------------ backup
@@ -316,34 +318,35 @@ pres.addSection({ title: "Backup" }); currentSection = "Backup";
 {
   const s = pres.addSlide({ masterName: "COVER", sectionTitle: "Backup" });
   s.addText("Backup slides", { placeholder: "title" });
-  text(s, "B1 Leakage check  ·  B2 B50 fold by fold  ·  B3 What we tried", 0.7, 2.2, 9.5, 0.4, { size: 16, color: HEX.white });
+  text(s, "B1 Fold-4 check  ·  B2 B50 (exploratory, not submitted)  ·  B3 What we tried", 0.7, 2.2, 11.0, 0.4, { size: 16, color: HEX.white });
 }
 {
-  const s = contentSlide("B1 · Without the test window, no decision changes",
-    "Fold 4 is also the end-term test window. Its scores were part of earlier recipe decisions, so we re-took every decision without fold 4. None changes. We still call 0.1022 a development-fold result, not an untouched holdout.", "B1");
+  const s = contentSlide("B1 · Without fold 4, no decision changes",
+    "Fold 4 is Track A's retrospective test window: it was also a development fold. Its scores were part of earlier recipe decisions, so we re-took every decision without fold 4. None changes. Track A's rounds, ridge lambda, sensitivities and column choice used training data only. We still call 0.1022 a development-fold result, not an untouched holdout. Track A compares sampling methods under one fixed model; a pre-registered replication on an autumn-2014 window is being added.", "B1");
   table(s, [["Decision", "Rule", "With fold 4", "Without fold 4", "Same?"],
             ["x* recipe: cs02 over base", "folds 2–4", "adopt, gain 0.0093", "adopt, gain 0.0119", "Yes"],
             ["hp17 alone", "gate", "fail, gain 0.0019", "fail, gain 0.0025", "Yes"],
             ["hp17 + TabPFN-TS, w = 0.2", "gate", "pass, gain 0.0045", "pass, gain 0.0050", "Yes"],
             ["TabPFN-TS weight", "keep 0.2 unless a rival wins by > noise", "0.2 (best rival +0.0007)", "0.2 (best rival +0.0006)", "Yes"]],
         0.6, 1.5, 12.13, [3.2, 3.0, 2.3, 2.6, 1.03], { rowH: 0.55, size: 13 });
-  text(s, "This check covers Track A and the audited blend. It does not cover R1's design history (see B2).", 0.6, 4.6, 12, 0.4, { size: 13, color: HEX.grey, italic: true });
+  text(s, "This check covers Track A and the audited blend (the final model). It does not cover R1's design history (see B2).", 0.6, 4.6, 12, 0.4, { size: 13, color: HEX.grey, italic: true });
   source(s, "results/leakage_check_without_fold4.csv");
 }
 {
-  const s = contentSlide("B2 · B50 fold by fold, like for like",
-    "We first scored B50 against audited forecasts whose trees had been trained without the last six weeks of origins. Retrained the same way as R1, the audited blend improves from 0.1129 to 0.1119, and B50's gain falls from 6.3% to 5.3%. B50 still passes every check and is still chosen over R1: R1 alone has the lower mean, but it carries the design contamination, and our preset rule picked B50 unless R1 gained 0.0010 more on ordinary days; it gained 0.0005 more.", "B2");
-  table(s, [["Fold", "Audited", "R1", "B50"],
+  const s = contentSlide("B2 · Exploratory, not submitted: B50 fold by fold",
+    "B50 is an equal log blend of the audited blend and R1, a second model whose recipe came from our own study of the public Rossmann data. That study scored a feature comparison on 20 Jun to 31 Jul 2015, our forecast window, and used validation windows that overlap our development folds. Retraining R1 on project data cannot remove that, so B50's scores are not independently validated and B50 is not the submitted model. We do not present 5.3% as an improvement. The table is like for like: the audited trees are retrained on every origin, as R1's are, so its audited column is the 0.1119 rescore, not the as-frozen 0.1129.", "B2");
+  card(s, 0.6, 1.4, 12.13, 0.7, { fill: HEX.amberTint, line: "EBD3A8" });
+  text(s, "Exploratory research: R1's design was partly chosen using public sales from the forecast window and development folds. Not independently validated. Not the submitted model.", 0.8, 1.4, 11.7, 0.7, { size: 14, bold: true, color: HEX.amber, valign: "middle" });
+  table(s, [["Fold", "Audited (rescore)", "R1", "B50"],
             ["1: Jan–Feb 2015", "0.1326", "0.1178", "0.1223"],
             ["2: Feb–Mar 2015", "0.1135", "0.1092", "0.1089"],
             ["3: Mar–May 2015", "0.1039", "0.0959", "0.0985"],
             ["4: May–Jun 2015", "0.0974", "0.0932", "0.0942"],
             ["Mean, folds 1–4", "0.1119", "0.1040", "0.1060"],
-            ["5: summer 2014", "0.1727", "0.1687", "0.1697"]], 0.6, 1.5, 6.6, [2.4, 1.4, 1.4, 1.4], { highlight: 4, rowH: 0.48 });
-  headed(s, 7.45, 1.5, 5.28, 1.6, "Like for like", "First scoring: 0.1129 → 0.1057 (6.3%). With the audited trees retrained on every origin: 0.1119 → 0.1060 (5.3%; 3.9% on ordinary days).");
-  headed(s, 7.45, 3.25, 5.28, 1.6, "Why B50, not R1 alone", "R1 has the lower mean, but its design was partly chosen with test-period sales. The preset rule needed R1 to gain 0.0010 more on ordinary days; it gained 0.0005.");
-  headed(s, 7.45, 5.0, 5.28, 1.3, "Checks", "B50 passes all six development checks, like for like.", { size: 13 });
-  source(s, "protocol_check/README.md, prodprotocol_fold_scores.csv, b50_checks_reported_vs_prod.json");
+            ["5: summer 2014", "0.1727", "0.1687", "0.1697"]], 0.6, 2.35, 6.6, [2.3, 1.7, 1.3, 1.3], { rowH: 0.48 });
+  headed(s, 7.45, 2.35, 5.28, 2.0, "Why it is not the final model", "R1's recipe was chosen using sales from 20 Jun–31 Jul 2015 and from our development folds. Retraining on project data cannot remove that.");
+  headed(s, 7.45, 4.5, 5.28, 1.75, "What the numbers are", "A record of exploratory forecasts. We do not present 0.1119 → 0.1060 (5.3%) as an improvement.");
+  source(s, "protocol_check/README.md, prodprotocol_fold_scores.csv; docs/B50_PROVENANCE.md");
 }
 {
   const s = contentSlide("B3 · What we tried: what we kept, and the honest failures",
