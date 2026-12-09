@@ -230,32 +230,35 @@ def fig_feature_groups() -> None:
 
 
 def fig_model_ladder() -> None:
+    """Per-fold RMSLE of the final model (the audited blend), as frozen and rescored; B50 is drawn grey and hollow (exploratory)."""
     f = pd.read_csv(RES / "audit_fold_scores.csv")
     f = f[f["arm"] == "3seed"].sort_values("fold")
-    b50 = pd.read_csv(RES / "b50_fold_scores.csv").query("rows == 'all_rows'")[["fold", "b50"]]
-    f = f.merge(b50, on="fold", how="left", validate="one_to_one")
-    # like-for-like: audited trees retrained on every origin, as R1 and the final retrain are (protocol_check/README.md)
+    f = f.rename(columns={"candidate_all": "audited_frozen"})
+    # production-way rescore: audited trees retrained on every origin, as R1 and the final retrain are (protocol_check/README.md)
     pc = pd.read_csv(ROOT / "protocol_check" / "prodprotocol_fold_scores.csv").query("rows == 'all_rows'")
     f = f.merge(pc[["fold", "audited_prod", "b50_prod"]], on="fold", how="left", validate="one_to_one")
-    models = (("audited_prod", "audited blend (hp17 + TabPFN-TS)", GREY, "s", "--"),
-              ("b50_prod", "B50, final (gain may be optimistic)", ULTRA, "D", "-"))
-    fig, axes = plt.subplots(1, 2, figsize=(5.2, 2.3), gridspec_kw={"width_ratios": [4, 1.3]})
-    for col, lab, c, mk, ls in models:
+    # (column, label, colour, marker, line style, filled marker?)
+    models = (("audited_frozen", "audited blend, FINAL model (as frozen)", ULTRA, "D", "-", True),
+              ("audited_prod", "audited blend, trees retrained on every origin (rescore)", ULTRA, "D", ":", False),
+              ("b50_prod", "B50: EXPLORATORY, not submitted (design partly chosen on\ndevelopment data; not independently validated)", SOFT, "s", "--", False))
+    fig, axes = plt.subplots(1, 2, figsize=(5.8, 2.6), gridspec_kw={"width_ratios": [4.4, 1.3]})
+    for col, lab, c, mk, ls, filled in models:
+        kw = dict(color=c, marker=mk, ls=ls, mfc=c if filled else "white")
         a = f[f["fold"] <= 4]
-        axes[0].plot(a["fold"], a[col], color=c, marker=mk, ls=ls, label=lab)
+        axes[0].plot(a["fold"], a[col], label=lab, **kw)
         b = f[f["fold"] == 5]
-        axes[1].plot([5], b[col], color=c, marker=mk, ls="none", markersize=5)
-    axes[0].set_xticks([1, 2, 3, 4], ["fold 1\n2 Jan", "fold 2\n13 Feb", "fold 3\n27 Mar", "fold 4\n8 May\n= end-term test"])
+        axes[1].plot([5], b[col], ls="none", markersize=5, **{k: v for k, v in kw.items() if k != "ls"})
+    axes[0].set_xticks([1, 2, 3, 4], ["fold 1\n2 Jan", "fold 2\n13 Feb", "fold 3\n27 Mar", "fold 4\n8 May\n= retrospective\ntest window"])
     axes[1].set_xticks([5], ["fold 5\n19 Jun 2014\n(935 hubs)"])
     axes[0].set_ylabel("development-fold RMSLE")
-    axes[0].set_title("Development folds, 42-day forecasts from each origin (not an independent test of B50)", fontsize=7.2, loc="left")
-    axes[0].legend(loc="upper right", fontsize=6.3)
+    axes[0].set_title("Development folds, 42-day forecasts from each origin (not independent tests)", fontsize=7.2, loc="left")
+    axes[0].legend(loc="upper right", fontsize=5.6)
     save(fig, "fig_model_ladder")
 
 
 def fig_forecast_examples() -> None:
     raw = ROOT.parent / "1_midterm" / "data" / "raw"
-    sub = ROOT / "final_b50" / "submission_b50.csv"
+    sub = ROOT / "final" / "submission_final.csv"   # the final model, the audited blend
     if not (raw / "orders_train.csv").exists() or not sub.exists():
         return
     hist = pd.read_csv(raw / "orders_train.csv", usecols=["HubID", "Date", "OrderVolume"], parse_dates=["Date"])
@@ -266,16 +269,18 @@ def fig_forecast_examples() -> None:
         h = hist[(hist["HubID"] == hub) & (hist["Date"] > start)]
         f = frame[frame["HubID"] == hub]
         ax.plot(h["Date"], h["OrderVolume"] / 1000, color=GREY, lw=0.9, label="history (actual)")
-        ax.plot(f["Date"], f["OrderVolume"] / 1000, color=ULTRA, lw=1.3, label="B50 forecast")
+        ax.plot(f["Date"], f["OrderVolume"] / 1000, color=ULTRA, lw=1.3, label="audited blend forecast (final model)")
         ax.set_ylabel(f"hub {hub}\n(k orders)", fontsize=6.5)
     axes[0].legend(loc="upper left", ncol=2, fontsize=6.3)
     axes[0].set_title("Last 90 days of history and the 42-day forecast (closed days are exactly 0)", fontsize=7.5, loc="left")
     save(fig, "fig_forecast_examples")
 
 
-def _box(ax, x: float, y: float, w: float, h: float, text: str, edge: str, face: str = "white", size: float = 6.2) -> None:
+def _box(ax, x: float, y: float, w: float, h: float, text: str, edge: str, face: str = "white", size: float = 6.2,
+         dashed: bool = False) -> None:
     from matplotlib.patches import FancyBboxPatch
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.004,rounding_size=0.012", linewidth=0.9, edgecolor=edge, facecolor=face))
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.004,rounding_size=0.012", linewidth=0.9, edgecolor=edge,
+                                facecolor=face, linestyle="--" if dashed else "-"))
     ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size, color=INK, linespacing=1.25)
 
 
@@ -293,20 +298,21 @@ def fig_pipeline() -> None:
     _box(ax, 0.145, 0.36, 0.14, 0.30, "37 forecast origins,\n14 days apart\n342 features from\nhistory up to origin\ntarget log1p(orders)\non days o+1 ... o+42", GREY, size=size)
     _arrow(ax, 0.12, 0.51, 0.145, 0.51)
     ax.text(0.33, 0.955, "TRACK A  -  end-term rubric (coreset study)", fontsize=6.8, color=ULTRA, weight="bold")
-    ax.text(0.33, 0.425, "TRACK B  -  the forecaster we submit", fontsize=6.8, color=INK, weight="bold")
+    ax.text(0.33, 0.425, "TRACK B  -  the forecaster we submit: the audited blend", fontsize=6.8, color=INK, weight="bold")
     top = (("Fixed split\ntrain: labels to 27 Mar 2015\n(holdout to 8 May: tuning)\ntest: 9 May-19 Jun 2015\n46,830 rows", GREY),
            ("x* = LightGBM cs02\n1.13M rows x 342 cols\nsecond model: ridge\nsame settings on all", ULTRA),
            ("Coreset\n5 rough models ->\nsensitivities s_i ->\nm rows, w = 1/(m p_i)", ULTRA),
            ("Plots 1-5, time\nm = 50k: 0.1070\n(uniform 0.1102)\n2.75x faster", ULTRA))
     bottom = (("Dev folds 1-5\ngate fixed in advance\n>= 0.0024, all seeds", GREY),
-              ("Audited blend:\nhp17 x 3 + 20%\nTabPFN-TS\nfrozen 26 Nov", INK),
-              ("B50 = half audited,\nhalf R1. Test-period\nsales helped choose\nR1's design", AMBER),
-              ("Forecast CSV\n20 Jun - 31 Jul 2015\n46,830 rows\nno score reported", INK))
+              ("FINAL MODEL\nAudited blend:\nhp17 x 3 seeds +\n20% TabPFN-TS\nfrozen 26 Nov", ULTRA),
+              ("Forecast CSV\n20 Jun - 31 Jul 2015\nsubmission_final.csv\n46,830 rows\nno score reported", ULTRA),
+              ("EXPLORATORY,\nnot submitted:\nB50 = audited + R1.\nR1's design partly\nchosen on dev data", AMBER))
     xs, w, gap = (0.33, 0.50, 0.67, 0.84), 0.145, 0.025
     for lane, y in ((top, 0.57), (bottom, 0.05)):
         for i, ((text, edge), x) in enumerate(zip(lane, xs)):
-            _box(ax, x, y, w, 0.33, text, edge, size=size)
-            if i:
+            exploratory = lane is bottom and i == 3
+            _box(ax, x, y, w, 0.33, text, edge, face="#F6F6F6" if exploratory else "white", size=size, dashed=exploratory)
+            if i and not exploratory:
                 _arrow(ax, x - gap, y + 0.165, x, y + 0.165)
     _arrow(ax, 0.285, 0.60, 0.33, 0.72)
     _arrow(ax, 0.285, 0.42, 0.33, 0.22)
@@ -315,22 +321,26 @@ def fig_pipeline() -> None:
     save(fig, "fig_pipeline")
 
 
-def main() -> None:
+def main(only: tuple[str, ...] = ()) -> None:
+    """Draw every figure, or only the named ones: python code/make_figures.py fig_pipeline fig_model_ladder"""
     et = pd.read_csv(RES / "endterm_run1_results.csv")
-    fig_feature_groups()
-    fig_model_ladder()
-    fig_pipeline()
-    fig_forecast_examples()
-    fig_rows(et)
-    fig_columns(et)
-    fig_time(et)
-    fig_coreset(et)
-    fig_coreset_ridge(et)
-    fig_tabpfn_grid()
-    fig_gate()
-    fig_optuna()
+    figures = {
+        "fig_feature_groups": fig_feature_groups, "fig_model_ladder": fig_model_ladder, "fig_pipeline": fig_pipeline,
+        "fig_forecast_examples": fig_forecast_examples, "fig_plot1_rows": lambda: fig_rows(et), "fig_plot1_columns": lambda: fig_columns(et),
+        "fig_plot2_time": lambda: fig_time(et), "fig_plot345_lgbm": lambda: fig_coreset(et),
+        "fig_plot345_ridge": lambda: fig_coreset_ridge(et), "fig_tabpfn_grid": fig_tabpfn_grid, "fig_gate_gains": fig_gate,
+        "fig_optuna": fig_optuna,
+    }
+    unknown = [n for n in only if n not in figures]
+    if unknown:
+        raise SystemExit(f"unknown figure(s) {unknown}; choose from {sorted(figures)}")
+    for name, draw in figures.items():
+        if not only or name in only:
+            draw()
     print(sorted(p.name for p in FIG.glob("*.pdf")))
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(tuple(sys.argv[1:]))
