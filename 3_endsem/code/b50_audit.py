@@ -4,8 +4,9 @@ Input:  artifacts/oof/b50_f1-5.csv.gz (audited blend, R1 and the actual volumes 
         checked against the hp17 and TabPFN-TS files in artifacts/oof.
 Output: results/b50_fold_scores.csv and results/b50_checks.json
 
-These are development scores. Sales from these folds helped choose R1's design, so the gains may be optimistic
-(docs/B50_PROVENANCE.md).
+These are development scores, and B50 is exploratory research, not the submitted model (status change 6-9 Dec 2026). Sales from
+these folds and from the forecast window helped choose R1's design, so the gains are not independently validated
+(docs/B50_PROVENANCE.md). The `audited` column is the final model's as-frozen score (docs/METHODOLOGY_FIXES.md).
 
 usage (from the 3_endsem folder):  python code/b50_audit.py
 """

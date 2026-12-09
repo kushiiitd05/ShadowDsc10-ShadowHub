@@ -1,5 +1,8 @@
 """Retrain R1 for the test window, save its 12 models, and check that the saved files rebuild its forecasts.
 
+(Exploratory code since 6-9 Dec 2026: R1 and B50 are not the submitted model; the final model is the audited blend in final/.
+Comment-only change.)
+
 The recipe is unchanged: extend.py's `final` mode, best.py and recipe/. This script only records each fitted model.
 Network weights are saved as NumPy arrays, so rebuilding the forecast does not need PyTorch.
 
