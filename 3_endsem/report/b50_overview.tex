@@ -9,47 +9,25 @@ until 6 Dec 2026 (\code{docs/METHODOLOGY\_FIXES.md}).
 
 \subsection{What B50 and R1 are}
 
-B50 combines two forecasts equally on the log scale: the audited blend $A$ (Section~6) and R1, six LightGBM models with 135
-features (70\%) and six entity-embedding networks (30\%) [7]. With $z=\log(1+\hat y)$:
-\[
-z_{B50}=0.5\,z_A+0.5\,z_{R1},\qquad z_{R1}=0.7\,\bar z_L+0.3\,\bar z_N,
-\]
-closed hub-days $=0$. In shares of B50: audited LightGBM 40\%, TabPFN-TS 10\%, R1 LightGBM 35\%, R1 networks 15\%. The 50/50
-split was fixed before B50 was scored; no other split was tried. The models and forecast are in \code{final\_b50/}; notebook 3
-rebuilds that forecast from 12 saved models without PyTorch.
+B50 averages two forecasts equally on the log scale: the audited blend $A$ (Section~6) and R1, six LightGBM models with 135
+features (70\%) and six entity-embedding networks (30\%) [7]; closed hub-days $=0$. With $z=\log(1+\hat y)$,
+$z_{B50}=0.5\,z_A+0.5\,z_{R1}$ and $z_{R1}=0.7\,\bar z_L+0.3\,\bar z_N$ (shares of B50: audited LightGBM 40\%, TabPFN-TS 10\%, R1
+LightGBM 35\%, R1 networks 15\%). The 50/50 split was fixed before B50 was scored. The models and forecast are in
+\code{final\_b50/}; notebook 3 rebuilds it.
 
 \subsection{Exploratory scores, like for like}
 
-\begin{table}[!htbp]
-\small
-\begin{tabularx}{\linewidth}{@{}Y M M M@{}}
-\toprule
-\thh{Development fold} & \thh{Audited} & \thh{R1} & \thh{B50} \\
-\midrule
-1: Jan--Feb 2015 & 0.1326 & 0.1178 & 0.1223 \\
-2: Feb--Mar 2015 & 0.1135 & 0.1092 & 0.1089 \\
-3: Mar--May 2015 & 0.1039 & 0.0959 & 0.0985 \\
-4: May--Jun 2015 & 0.0974 & 0.0932 & 0.0942 \\
-\midrule
-Mean, folds 1--4 & 0.1119 & 0.1040 & 0.1060 \\
-5: summer 2014 & 0.1727 & 0.1687 & 0.1697 \\
-\bottomrule
-\end{tabularx}
-\caption{All-row RMSLE, exploratory. The audited column is the production-way rescore (trees trained on every origin, as R1 is),
-not the as-frozen 0.1129 of Section~6 (\code{protocol\_check/prodprotocol\_fold\_scores.csv}; R1 from \code{b50\_fold\_scores.csv}).}
-\label{tab:b50-folds}
-\end{table}
-
-On these saved forecasts B50's mean on folds 1--4 is 0.1060 against 0.1119 for the audited blend (5.3\% lower, 3.9\% on ordinary
-days), and R1 alone is lower still (0.1040). The first scoring compared R1 with the as-frozen audited forecasts (0.1129) and gave
-6.3\%; that compared two training protocols. We report these numbers as a record of the exploration, not as evidence for the
-submitted model.
+On these saved forecasts, with the audited trees retrained on every origin as R1's are, B50's mean RMSLE on folds 1--4 is 0.1060
+against 0.1119 for the audited blend (5.3\% lower; 3.9\% on ordinary days); R1 alone is lower still (0.1040). On 9 May--19 Jun the
+three score 0.0942, 0.0974 and 0.0932 (B50, audited, R1). The first scoring compared R1 with the as-frozen audited forecasts
+(0.1129) and gave 6.3\%; that compared two training protocols. Per-fold scores are in \code{protocol\_check/} and
+\code{docs/MODEL\_EVIDENCE.md}. We report these numbers as a record of the exploration, not as evidence for the submitted model.
 
 \subsection{Why it is exploratory}
 
-R1's recipe came from our study of the public Rossmann data [6], the source of the project files. We retrained it from scratch on
-the supplied files through 19 Jun 2015, and no scored model was fitted on sales from its scoring period. But the earlier study
-scored an early feature comparison on 20 Jun--31 Jul 2015, used 14 Jun--31 Jul 2015 in two later studies, and chose its final
-recipe on validation windows that overlap development fold~4 (9 May--13 Jun) and other development folds. Our leakage tests check
-what a model reads, so they cannot detect this kind of design selection, and rescoring cannot undo it. The audited blend was frozen
-on 26 Nov 2026, two days before that study began, and Track A does not use R1. The full history is in \code{docs/B50\_PROVENANCE.md}.
+R1's recipe came from our study of the public Rossmann data [6], the source of the project files. We retrained it on the supplied
+files through 19 Jun 2015, and no scored model was fitted on sales from its scoring period. But the earlier study scored an early
+feature comparison on 20 Jun--31 Jul 2015, used 14 Jun--31 Jul 2015 in two later studies, and chose its final recipe on validation
+windows that overlap development fold~4 and other development folds. Our leakage tests check what a model reads, so they cannot
+detect this design selection, and rescoring cannot undo it. The audited blend was frozen on 26 Nov 2026, two days before that
+study began. The full history is in \code{docs/B50\_PROVENANCE.md}.
