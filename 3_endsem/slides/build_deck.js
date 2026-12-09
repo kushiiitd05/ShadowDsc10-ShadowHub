@@ -157,10 +157,11 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
 // ------------------------------------------------------------------ 2. model
 {
   const s = contentSlide("LightGBM is our x*: 36% lower test RMSLE than ridge",
-    "Demand depends on interactions such as weekday by promotion by hub, and trees learn them without hand-made products. Ridge is our second model because coreset theory is exact for it, so it checks our implementation. Our midterm found the promotion lift drops from 60% on Monday to 22% on Friday, which fits how much these trees use weekday and promotion together. On the right: the hub by weekday by promotion profile carries 46% of the split gain, recent rolling levels 22%, the promotion calendar 8%. Gain is not causal, and correlated columns share credit.");
+    "Demand depends on interactions such as weekday by promotion by hub, and trees learn them without hand-made products. Ridge is our second model because coreset theory is exact for it, so it checks our implementation. Our midterm found the promotion lift drops from 60% on Monday to 22% on Friday, which fits how much these trees use weekday and promotion together. On the right: the hub by weekday by promotion profile carries 46% of the split gain, recent rolling levels 22%, the promotion calendar 8%. Gain is not causal, and correlated columns share credit. On the replication window the tree model is 37.6% below ridge.");
   table(s, [["Full model, test split", "RMSLE", "excl. open-0", "R² (log)", "Fit time"],
             ["LightGBM x*", "0.1022", "0.0932", "0.9992", "59.7 s"],
             ["Ridge", "0.1592", "0.1539", "0.9980", "4.3 s"]], 0.6, 1.5, 6.6, [2.2, 1.0, 1.25, 1.05, 1.1], { highlight: 0, rowH: 0.42 });
+  text(s, "Replication on an untouched autumn-2014 window: LightGBM 0.0932, ridge 0.1493 (37.6% lower).", 0.6, 2.8, 6.6, 0.25, { size: 11, color: HEX.grey, italic: true });
   headed(s, 0.6, 3.05, 3.2, 1.75, "Why trees", "A hub's day is mostly \"this hub, this weekday, with or without a promotion\", scaled by its recent level.");
   headed(s, 4.0, 3.05, 3.2, 1.75, "Why ridge too", "Coreset theory is exact for ridge, so it tests our implementation.");
   headed(s, 0.6, 5.0, 6.6, 1.45, "Link to our midterm", "Promotion lift falls from 60% on Monday to 22% on Friday: weekday and promotion must be modelled together.");
@@ -171,27 +172,27 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
 
 // ------------------------------------------------------------------ 3. sampling + plot 1
 {
-  const s = contentSlide("The coreset beats uniform at every size from 5k to 200k rows",
-    "We sample rows with probability proportional to a sensitivity: rows that cheap models fit badly, such as event days, hubs after a gap or promotion jumps, are drawn more often and down-weighted. That suits this data, because the error sits on few days: the 10 worst of 168 forecast days carry 28% of the squared error. At 2k rows it ties: a tree with min child 80 cannot use the weights at that size. A Gaussian sketch doesn't apply, because trees split on original columns.");
+  const s = contentSlide("On fold 4 the coreset beats uniform from 5k to 200k rows",
+    "We sample rows with probability proportional to a sensitivity: rows that cheap models fit badly, such as event days, hubs after a gap or promotion jumps, are drawn more often and down-weighted. That suits this data, because the error sits on few days: the 10 worst of 168 forecast days carry 28% of the squared error. At 2k rows it ties: a tree with min child 80 cannot use the weights at that size. A Gaussian sketch doesn't apply, because trees split on original columns. Replication on the untouched autumn-2014 window: the coreset was below uniform at 5k, 10k, 100k and 200k, but not at 25k and 50k (+0.0005, +0.0008). The edge over uniform is small and window-dependent; say so if asked.");
   figure(s, FIG("fig_plot1_rows.png"), 0.6, 1.4, 8.7, 2.31, "Plot 1: test RMSLE vs summary size");
-  headed(s, 9.55, 1.4, 3.18, 1.2, "What we sample", "Rows; all 342 columns kept.");
-  headed(s, 9.55, 2.75, 3.18, 1.35, "Methods", "Uniform (baseline), hub-stratified, sensitivity coreset.");
-  headed(s, 9.55, 4.25, 3.18, 1.35, "Sizes", "2k to 200k rows, 5 repeats, median with min–max band.");
+  headed(s, 9.55, 1.4, 3.18, 1.35, "What we sample", "Rows (all 342 columns), 2k to 200k, 5 repeats, median with min–max band.", { size: 12 });
+  headed(s, 9.55, 2.9, 3.18, 1.1, "Methods", "Uniform (baseline), hub-stratified, sensitivity coreset.", { size: 12 });
+  headed(s, 9.55, 4.15, 3.18, 1.45, "Replication", "Not at 25k and 50k (+0.0008 at 50k): the edge is window-dependent.", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber, size: 12 });
   card(s, 0.6, 5.35, 2.85, 1.15, { fill: "DCEFED" });
   text(s, [{ text: "0.1070", options: { bold: true, color: HEX.teal, fontSize: 24 } }, { text: "  vs  " }, { text: "0.1102", options: { bold: true, color: HEX.grey, fontSize: 24 } }], 0.8, 5.42, 2.6, 0.5, { size: 14 });
-  text(s, "coreset vs uniform at 50k rows (full data 0.1022)", 0.8, 5.95, 2.55, 0.5, { size: 11, color: HEX.grey });
+  text(s, "coreset vs uniform at 50k, fold 4 (full data 0.1022)", 0.8, 5.95, 2.55, 0.5, { size: 11, color: HEX.grey });
   headed(s, 3.65, 5.35, 2.85, 1.15, "Why it suits our data", "10 of 168 forecast days carry 28% of the squared error.", { size: 12 });
   headed(s, 6.7, 5.35, 2.6, 1.15, "Columns too", "40 importance columns 0.1102 vs 40 random 0.1770.", { size: 12 });
-  source(s, "report Table 2; results/endterm_run1_results.csv; test = retrospective test window (fold 4)");
+  source(s, "report Table 2 and Table 4; results/endterm_run1_results.csv; results/trackA_replication_2014autumn/; test = fold 4");
 }
 
 // ------------------------------------------------------------------ 4. time
 {
   const s = contentSlide("50k coreset rows: 2.75× faster end to end, build included",
-    "Speed-up is T_full divided by T_build plus T_train, with T_full = 59.7 seconds. Uniform is faster because it has no build, but it is less accurate: to match the coreset at 50k, uniform needs 100k to 200k rows. The timings come from a shared server; the ratios are stable, and an exclusive rerun is still pending.");
+    "Speed-up is T_full divided by T_build plus T_train, with T_full = 59.7 seconds. Uniform is faster because it has no build. On fold 4 it was less accurate and needed 100k to 200k rows to match the coreset at 50k; on the replication window it did not. The timings come from a shared server; the ratios are stable, and an exclusive rerun is still pending. On the replication window the 50k coreset is 4.24 times faster than the full fit and uniform 8.29 times; uniform at 100k was as accurate as the 50k coreset there.");
   figure(s, FIG("fig_plot2_time.png"), 0.6, 1.4, 7.1, 2.398, "Plot 2: training time vs summary size");
   darkBar(s, 0.6, 4.55, 7.1, 0.7, "Speed-up", "= T_full ÷ (T_build + T_train),   T_full = 59.7 s");
-  text(s, "Uniform has no build step, so it is faster, but it needs 100k–200k rows to match the coreset at 50k.", 0.6, 5.42, 7.1, 0.6, { size: 13, color: HEX.ink });
+  text(s, "Uniform has no build step, so it is faster. On fold 4 it needed 100k–200k rows to match the coreset at 50k; on the replication window it did not.", 0.6, 5.42, 7.1, 0.7, { size: 13, color: HEX.ink });
   table(s, [["m", "T_build", "T_train", "RMSLE", "Speed-up", "Uniform"],
             ["10k", "10.2 s", "7.4 s", "0.1170", "3.25×", "8.09×"],
             ["25k", "10.2 s", "9.5 s", "0.1108", "3.05×", "6.28×"],
@@ -199,7 +200,7 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
             ["100k", "10.2 s", "14.0 s", "0.1058", "2.45×", "4.39×"],
             ["200k", "10.2 s", "21.8 s", "0.1045", "1.85×", "1.63×"]], 7.95, 1.45, 4.78, [0.62, 0.8, 0.8, 0.86, 0.86, 0.84], { highlight: 2, rowH: 0.44, size: 13 });
   card(s, 7.95, 4.75, 4.78, 0.95, { fill: HEX.amberTint, line: "EBD3A8" });
-  text(s, "Timings come from a shared server; ratios are stable, an exclusive rerun is pending.", 8.15, 4.82, 4.4, 0.8, { size: 12, color: HEX.amber, valign: "middle" });
+  text(s, "Fold 4 timings from a shared server; an exclusive rerun is pending. Replication window: coreset 4.24× at 50k (uniform 8.29×).", 8.15, 4.82, 4.4, 0.8, { size: 12, color: HEX.amber, valign: "middle" });
   source(s, "results/endterm_run1_speedup.csv; RMSLE on the retrospective test window (fold 4)");
 }
 
@@ -207,9 +208,9 @@ pres.addSection({ title: "Rubric" }); currentSection = "Rubric";
 pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
 {
   const s = contentSlide("How the coreset is built: five rough models, then sensitivities",
-    "Five cheap LightGBMs on 20k uniform rows give five rough answers. Each row's sensitivity is its worst share of the loss across them, plus 1 over n so every row stays reachable. Because we divide by the sum of losses, S must lie between 2 and 6, and a unit test enforces that. The histogram shows a long tail: a few rows are up to about 250 times more important than uniform. For trees there is no epsilon guarantee, so we call it sensitivity-motivated importance sampling.");
-  const steps = [["Rough models", "5 LightGBMs on 20k uniform rows (5 seeds). Roughness α_max = F(x̃)/opt = 2.45."],
-                 ["Sensitivity", "s_i = max_t [ f_i(x̃_t) / F(P,w,x̃_t) + 1/n ],  n = 1,133,640. Total S = 2.47, inside [2, 6]."],
+    "Five cheap LightGBMs on uniform samples of n/50 = 22,672 rows give five rough answers. Each row's sensitivity is its worst share of the loss across them, plus 1 over n so every row stays reachable. Because we divide by the sum of losses, S must lie between 2 and 6, and a unit test enforces that. The histogram shows a long tail: a few rows are up to about 250 times more important than uniform. For trees there is no epsilon guarantee, so we call it sensitivity-motivated importance sampling.");
+  const steps = [["Rough models", "5 LightGBMs on n/50 = 22,672 uniform rows (5 seeds). Roughness α_max = F(x̃)/opt = 2.45."],
+                 ["Sensitivity", "s_i = max_t [ f_i(x̃_t) / F(P,w,x̃_t) + 1/n ],  n = 1,133,640. Total S = 2.47 (replication 2.50), inside [2, 6]."],
                  ["Sample and weight", "p_i = s_i / S,  w_i = 1 / (m p_i). Train the same model on the weighted coreset to get y*."]];
   steps.forEach(([h, b], i) => {
     const x = 0.6 + i * 4.1;
@@ -219,7 +220,7 @@ pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
     text(s, b, x + 0.2, 2.15, 3.5, 1.1, { size: 13 });
   });
   figure(s, ASSET("hist_sensitivity_teal.png"), 0.6, 3.5, 8.0, 2.625, "Histogram of s_i / S, log x-axis");
-  headed(s, 8.85, 3.5, 3.88, 1.35, "A long tail", "A few rows are up to about 250× more important than uniform.");
+  headed(s, 8.85, 3.5, 3.88, 1.35, "A long tail", "A few rows are up to about 250× more important than uniform (287× in the replication).");
   headed(s, 8.85, 5.0, 3.88, 1.35, "Ridge, for comparison", "S = 2.12, α_max = 1.01.");
   source(s, "results/endterm_run1_slopes_and_S.txt; report §5");
 }
@@ -227,7 +228,7 @@ pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
 // ------------------------------------------------------------------ 6. coreset 2/3
 {
   const s = contentSlide("The coreset closes the gap faster and stays closer to x*",
-    "Plot 3 is the training gap the guarantee bounds; the coreset is lower at every mid size. Plot 4 does not go to zero, because its denominator is x*'s training loss: the full model itself has a ratio of 1.17. Both methods approach that floor, and the coreset approaches it faster. Trees have no parameters to compare, so Plot 5 uses the test-prediction vector, as the rubric allows.");
+    "Plot 3 is the training gap the guarantee bounds; the coreset is lower at every mid size. Plot 4 does not go to zero, because its denominator is x*'s training loss: the full model itself has a ratio of 1.17. Both methods approach that floor, and the coreset approaches it faster. Trees have no parameters to compare, so Plot 5 uses the test-prediction vector, as the rubric allows. This part replicated on the untouched autumn-2014 window: the coreset is better on Plots 3 and 5 at all seven sizes.");
   figure(s, FIG("fig_plot345_lgbm.png"), 0.6, 1.4, 9.1, 2.375, "Plots 3, 4 and 5 for LightGBM");
   headed(s, 10.25, 1.4, 2.48, 3.95, "Slopes (log–log)", "Plot 3: −0.59 coreset vs −0.48 uniform.\n\nPlot 5: −0.19.\n\nRatio Plot 5 / Plot 3 = 0.33 (no guarantee for trees).", { size: 13 });
   const chips = [["Plot 3 · train gap", "0.373", "0.557"], ["Plot 4 · test gap", "1.38", "1.52"], ["Plot 5 · distance to x*", "0.0049", "0.0056"]];
@@ -237,17 +238,17 @@ pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
     text(s, h, x + 0.18, 5.67, 2.7, 0.3, { size: 12, color: HEX.grey });
     text(s, [{ text: a, options: { bold: true, color: HEX.teal } }, { text: "  vs  ", options: { color: HEX.grey, fontSize: 13 } }, { text: b, options: { bold: true, color: HEX.grey } }], x + 0.18, 5.97, 2.7, 0.5, { size: 20 });
   });
-  text(s, "At m = 50k, coreset vs uniform. Plot 4's floor is 1.17 (the full model's own ratio).", 0.6, 5.3, 9.4, 0.25, { size: 12, color: HEX.grey, italic: true });
+  text(s, "Fold 4, m = 50k, coreset vs uniform; Plot 4's floor is 1.17. Plots 3 and 5 replicated at all 7 sizes.", 0.6, 5.3, 9.4, 0.25, { size: 12, color: HEX.grey, italic: true });
   source(s, "report §5; results/endterm_run1_results.csv");
 }
 
 // ------------------------------------------------------------------ 7. coreset 3/3
 {
   const s = contentSlide("Ridge confirms the theory; where sampling doesn't pay, we say so",
-    "This is the check that our implementation is right, and the honest limit: for a cheap convex model, sampling saves nothing. For ridge the slope ratio of Plot 5 to Plot 3 is 0.66, close to the 0.5 that theory predicts. But ridge's test error is the same for every method, and building the coreset takes longer than fitting the full model.");
+    "This is the check that our implementation is right, and the honest limit: for a cheap convex model, sampling saves nothing. For ridge the slope ratio of Plot 5 to Plot 3 is 0.66, close to the 0.5 that theory predicts. On fold 4 ridge's test error was the same for every method; on the replication window ridge was erratic (lambda fell to 1e-4; gaps up to 0.03), so we no longer say that sampling hardly matters for ridge. Building the coreset takes longer than fitting the full model on both windows.");
   figure(s, FIG("fig_plot345_ridge.png"), 0.6, 1.4, 7.6, 2.503, "Plots 3, 4 and 5 for ridge");
-  headed(s, 8.45, 1.4, 4.28, 1.55, "Theory check (ridge)", "Slope ratio Plot 5 / Plot 3 = 0.66, against about 0.5 predicted (loss gap ε gives a parameter gap √ε).");
-  headed(s, 8.45, 3.1, 4.28, 1.55, "No saving for ridge", "Build 18.6 s is slower than the full fit (4.3 s); test error is the same for every method (0.159–0.166).", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber });
+  headed(s, 8.45, 1.4, 4.28, 1.55, "Theory check (ridge)", "Slope ratio Plot 5 / Plot 3 = 0.66 (replication 0.46), against about 0.5 predicted (loss gap ε gives a parameter gap √ε).", { size: 12 });
+  headed(s, 8.45, 3.1, 4.28, 1.55, "No saving for ridge", "Build 18.6 s is slower than the full fit (4.3 s). Fold 4: same test error for every method (0.159–0.166). Replication: erratic, gaps up to 0.03.", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber, size: 12 });
   headed(s, 8.45, 4.8, 4.28, 1.4, "LightGBM at 2k rows", "The coreset ties uniform: min child 80 can't use the weights at that size.", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber });
   darkBar(s, 0.6, 4.65, 7.6, 1.0, "Takeaway", "The theory holds where it applies; for a cheap convex model we would not sample at all.");
   source(s, "report §5; results/endterm_run1_slopes_and_S.txt");
@@ -255,10 +256,10 @@ pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
 
 // ------------------------------------------------------------------ 8. conclusion
 {
-  const s = contentSlide("Use m = 50,000 rows with the sensitivity coreset",
-    "4.4% of the rows, a third of the time, and the error rises by 0.0048. Uniform at the same size is faster but 0.0032 worse, and it needs two to four times as many rows to match the coreset. For ridge we would not sample at all.");
+  const s = contentSlide("A 50k coreset: +0.0048 RMSLE, 2.75× faster than the full fit",
+    "4.4% of the rows, a third of the time, and the error rises by 0.0048 (fold 4). On fold 4 uniform at the same size was 0.0032 worse. We replicated the whole experiment on an untouched autumn-2014 window and it only partly held: the coreset again tracks the full model better and is 4.24 times faster at 50k, but at 50k it was 0.0008 worse than uniform and uniform at 100k beat it. So the coreset's accuracy edge over uniform is small and window-dependent. For ridge we would not sample at all.");
   const big = [["4.4%", "of the training rows\n(50,000 of 1,133,640)"], ["+0.0048", "test RMSLE\n(0.1022 → 0.1070)"],
-               ["2.75×", "faster end to end\n(59.7 s → 21.6 s, build included)"], ["0.0032", "better than uniform\nat the same 50k rows"]];
+               ["2.75×", "faster end to end\n(59.7 s → 21.6 s, build included)"], ["0.0032", "better than uniform at 50k\non fold 4 (replication: +0.0008)"]];
   big.forEach(([b, l], i) => {
     const x = 0.6 + i * 3.08;
     card(s, x, 1.5, 2.9, 2.1, { fill: i === 3 ? "DCEFED" : HEX.tint });
@@ -268,10 +269,9 @@ pres.addSection({ title: "Coreset" }); currentSection = "Coreset";
             ["Test RMSLE", "0.1022", "0.1070", "+0.0048"],
             ["R² (log)", "0.9992", "above 0.998", "–"],
             ["End-to-end time", "59.7 s", "21.6 s", "2.75× faster"]], 0.6, 3.95, 7.6, [2.1, 1.7, 2.1, 1.7], { rowH: 0.44 });
-  headed(s, 8.45, 3.95, 4.28, 1.15, "Against uniform", "Uniform needs 2–4× as many rows to match the coreset's error.");
+  headed(s, 8.45, 3.95, 4.28, 1.15, "Against uniform", "Fold 4: uniform needed 2–4× the rows. Replication: no such gap.", { size: 12 });
   headed(s, 8.45, 5.25, 4.28, 1.15, "For ridge", "Don't sample: the full fit is already faster.");
-  text(s, "One fixed model throughout. A pre-registered replication on an autumn-2014 window is being added.", 0.6, 5.85, 7.6, 0.5, { size: 12, color: HEX.grey, italic: true });
-  // PHASE2: replace the line above with the replication verdict
+  text(s, "Replicated on an untouched autumn-2014 window: the tracking-the-full-model results hold; the accuracy edge over uniform is mixed (see B4).", 0.6, 5.85, 7.6, 0.5, { size: 12, color: HEX.grey, italic: true });
   source(s, "report §10; results/endterm_run1_speedup.csv; test = retrospective test window (fold 4)");
 }
 
@@ -318,11 +318,11 @@ pres.addSection({ title: "Backup" }); currentSection = "Backup";
 {
   const s = pres.addSlide({ masterName: "COVER", sectionTitle: "Backup" });
   s.addText("Backup slides", { placeholder: "title" });
-  text(s, "B1 Fold-4 check  ·  B2 B50 (exploratory, not submitted)  ·  B3 What we tried", 0.7, 2.2, 11.0, 0.4, { size: 16, color: HEX.white });
+  text(s, "B1 Fold-4 check  ·  B2 B50 (exploratory, not submitted)  ·  B3 What we tried  ·  B4 Replication", 0.7, 2.2, 11.0, 0.4, { size: 16, color: HEX.white });
 }
 {
   const s = contentSlide("B1 · Without fold 4, no decision changes",
-    "Fold 4 is Track A's retrospective test window: it was also a development fold. Its scores were part of earlier recipe decisions, so we re-took every decision without fold 4. None changes. Track A's rounds, ridge lambda, sensitivities and column choice used training data only. We still call 0.1022 a development-fold result, not an untouched holdout. Track A compares sampling methods under one fixed model; a pre-registered replication on an autumn-2014 window is being added.", "B1");
+    "Fold 4 is Track A's retrospective test window: it was also a development fold. Its scores were part of earlier recipe decisions, so we re-took every decision without fold 4. None changes. Track A's rounds, ridge lambda, sensitivities and column choice used training data only. We still call 0.1022 a development-fold result, not an untouched holdout. Track A compares sampling methods under one fixed model. The untouched-window replication (B4) used the same code and settings on test labels 4 Oct to 14 Nov 2014 (39,270 rows, 935 hubs), with 0 days of overlap with every development fold and holdout; 20 of 24 pre-registered criteria and 5 of 7 headline criteria passed, and the coreset's edge over uniform at 25k and 50k did not replicate.", "B1");
   table(s, [["Decision", "Rule", "With fold 4", "Without fold 4", "Same?"],
             ["x* recipe: cs02 over base", "folds 2–4", "adopt, gain 0.0093", "adopt, gain 0.0119", "Yes"],
             ["hp17 alone", "gate", "fail, gain 0.0019", "fail, gain 0.0025", "Yes"],
@@ -354,6 +354,17 @@ pres.addSection({ title: "Backup" }); currentSection = "Backup";
   headed(s, 0.6, 1.5, 5.9, 4.9, "What we kept", "Feature fraction 0.2 + row bagging: 0.1312 → 0.1190\n\nSeed averaging in log space: −0.0017\n\nTuned hp17 trees: +0.0019 alone, below the gate; kept inside the blend\n\nhp17 + TabPFN-TS at weight 0.2: +0.0045 over cs02, passed the gate", { size: 14 });
   headed(s, 6.75, 1.5, 5.98, 4.9, "Tried and not adopted", "Targets: level, offset, recency weights, Tweedie, calibration\n\nModels: CatBoost, 3-model blend, NNLS weights, MLP embeddings, Chronos-2, TiDE, NHITS\n\nStructure: horizon-block models, per-format models, dense origins, regime experts, hurdle model\n\nSearches: 80 Optuna trials +0.0004; 5 finalists +0.0001 to +0.0007 (below the 0.0012 noise)", { fill: "F6F6F6", line: "E2E2E2", headColor: HEX.grey, size: 13 });
   source(s, "results/experiment_ledger.md; results/hp_search_20configs.csv; results/g6c_pooled_80_trials.csv");
+}
+
+{
+  const s = contentSlide("B4 · Replication on an untouched window: partly replicates",
+    "Plan and 24 pass/fail criteria were committed before scoring. Window: test labels 4 Oct to 14 Nov 2014, 39,270 rows, 935 hubs, 0 days of overlap with every development fold, tuning holdout and the Track A holdout. Training: 21 origins, 820,474 rows (shorter and older than the main run's 29 origins). Same code, settings, sizes and 5 repeats; new seed 20261209; rounds 844 and ridge lambda 0.0001 re-tuned on its own training-only holdout. Result: 20 of 24 criteria pass, 5 of 7 headline criteria. Replicated: Plots 3 and 5 at all seven sizes, S 2.50 to 2.53 (ridge 2.24 to 2.26), all eight slopes negative, importance columns beat random at every k, 50k coreset 5.6% above the full model, 4.24 times faster. Did not replicate: coreset minus uniform is +0.0005 at 25k and +0.0008 at 50k (fold 4: -0.0024, -0.0032); uniform at 100k (0.0967) beats the 50k coreset (0.0984); ridge medians 0.140 to 0.255 against 0.1493 (lambda at the grid edge, a possible cause). Strength: mean gain over 5k to 100k is -0.0008 against -0.0028 on fold 4; bands overlap at every size; only 5k has an uncorrected permutation p below 0.05. Limits: one window, five repeats, retrospective; weighted LightGBM refits are not bit-repeatable (up to 0.00065 RMSLE on a single fit). Disclosure: the earlier R1 design study used a validation window (18 Sep to 4 Nov 2014) covering the first 32 days of this window; it chose nothing in Track A, but the window must not be used to score B50.", "B4");
+  figure(s, FIG("trackA_rep_vs_fold4_coreset_minus_uniform.png"), 0.6, 1.4, 7.4, 2.411660777, "Coreset minus uniform, fold 4 and the replication");
+  darkBar(s, 0.6, 4.55, 7.4, 0.85, "Result", "20 of 24 pre-registered criteria pass; 5 of 7 headline criteria.");
+  headed(s, 0.6, 5.55, 7.4, 1.0, "Strength of the edge", "Mean gain over 5k–100k: −0.0008 (fold 4: −0.0028). Bands overlap; only 5k has p < 0.05.", { size: 12 });
+  headed(s, 8.25, 1.4, 4.48, 2.5, "Replicated", "Plots 3 and 5 at all 7 sizes; S 2.50–2.53; 8 of 8 slopes negative; importance columns beat random; 50k coreset 5.6% above full, 4.24× faster.", { size: 12 });
+  headed(s, 8.25, 4.05, 4.48, 2.5, "Did not replicate", "Coreset vs uniform at 25k and 50k (+0.0005, +0.0008); uniform at 100k beats the 50k coreset; ridge far more sensitive to the method (λ = 1e-4).", { fill: HEX.amberTint, line: "EBD3A8", headColor: HEX.amber, size: 12 });
+  source(s, "results/trackA_replication_2014autumn/; docs/TRACKA_REPLICATION_RESULTS.md");
 }
 
 // ------------------------------------------------------------------ write
