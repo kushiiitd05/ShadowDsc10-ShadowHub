@@ -76,7 +76,7 @@ B50 forecast, which is not the submitted model. `docs/METHODOLOGY_FIXES.md` expl
 3. Plot 1: rows (uniform, hub-stratified, sensitivity coreset) and columns
 4. Plot 2 and the speed-up table
 5. Coreset: $S$, $\\alpha$, Plots 3-5 and slopes
-6. Leakage check: every decision re-taken without fold 4
+6. Leakage check: every decision re-taken without fold 4, and the untouched-window replication of Track A
 7. Track B: searches, finalists and the experiment ledger
 8. Freeze audit: the gate recomputed from saved out-of-fold predictions
 9. Exploratory: B50 development scores (not the submitted model)
@@ -120,9 +120,10 @@ display(Image(FIG / 'fig_feature_groups.png'))"""),
 rows['coreset_minus_uniform'] = rows['sensitivity'] - rows['uniform']
 display(rows.round(4))
 display(Image(FIG / 'fig_plot1_rows.png'))"""),
-    md("""**Reading.** For LightGBM the coreset beats uniform from 5k to 200k rows (by 0.0032 at 50k) and ties at 2k, where a tree
-with min child 80 cannot use the weight variance. Hub-stratified is no better than uniform. For ridge all methods agree:
-a 5k-row ridge is already within 0.003 of the full fit.
+    md("""**Reading (fold 4).** For LightGBM the coreset is below uniform from 5k to 200k rows (by 0.0032 at 50k) and ties at 2k,
+where a tree with min child 80 cannot use the weight variance. Hub-stratified is no better than uniform. For ridge on fold 4
+all methods agree to within 0.004 of the full fit. **Neither pattern fully replicated** on the untouched window (section 6): the
+coreset was not below uniform at 25k and 50k, and ridge was erratic there.
 
 **Columns** (rows fixed at 200k): importance-chosen vs random columns. Trees need original columns, so no random projection."""),
     code("""display(Image(FIG / 'fig_plot1_columns.png'))"""),
@@ -146,11 +147,29 @@ sensitivity-motivated importance sampling."""),
 Track A's test window is a *retrospective test window*: it is also development fold 4. No fold-4 label enters an end-term fit, a
 sampling probability, a column choice, the number of rounds or ridge's lambda (these used training-only data), but fold-4 scores
 were part of earlier recipe decisions. `code/leakage_check.py` re-takes each of them with fold 4 removed, from saved files only.
-Track A compares sampling methods under one fixed model; a pre-registered replication on an autumn-2014 window is being added."""),
+Track A compares sampling methods under one fixed model."""),
     code("""import leakage_check
 check = leakage_check.run(ROOT)
 display(check)
 print('every decision unchanged without fold 4:', bool(check.same_decision.all()))"""),
+    md("""### 6b. Replication of Track A on an untouched window
+Because fold 4 cannot be made untouched, the whole Track A experiment was repeated on test labels 4 Oct-14 Nov 2014 (39,270 rows,
+935 hubs; 0 days of overlap with any development fold or holdout; 21 training origins, 820,474 rows; seed 20261209). The plan and 24
+pass/fail criteria were committed before scoring (`docs/TRACKA_REPLICATION_PREREG.md`). **It partly replicates:** 20 of 24
+criteria pass and 5 of 7 headline criteria. The structure replicates (Plots 3 and 5, S, slopes, columns, speed-up). The coreset's
+accuracy edge over uniform sampling does not hold at 25k and 50k rows, uniform at 100k beats the 50k coreset, and ridge is far
+more sensitive to the sampling method than on fold 4. Every criterion is in `docs/TRACKA_REPLICATION_RESULTS.md`."""),
+    code("""rep = RES / 'trackA_replication_2014autumn'
+crit = pd.read_csv(rep / 'criteria_results.csv')
+print('criteria:', crit.result.value_counts().to_dict(), '| headline criteria:', crit[crit.headline].result.value_counts().to_dict())
+display(crit[['id', 'headline', 'rule', 'observed', 'result']])
+rr = pd.read_csv(rep / 'results.csv')
+def gap(d):
+    g = d[(d.model == 'lgbm') & d.method.isin(['uniform', 'sensitivity'])].pivot_table(index='m', columns='method', values='test_rmsle', aggfunc='median')
+    return g['sensitivity'] - g['uniform']
+print('LightGBM, coreset minus uniform (median test RMSLE; negative = coreset better):')
+display(pd.DataFrame({'fold 4': gap(et), 'replication': gap(rr)}).round(4))
+display(Image(FIG / 'trackA_rep_vs_fold4_coreset_minus_uniform.png'))"""),
     md("""## 7. Track B: what the searches found
 Gate (fixed before the runs): mean gain over folds 2-4 >= 0.0024 (twice the noise 0.0012), >= 2 of 3 folds improve, same sign on
 seeds 20260807/08/09, still true without open-but-zero rows, fold 5 checked."""),
