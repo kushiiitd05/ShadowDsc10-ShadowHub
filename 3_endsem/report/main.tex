@@ -105,14 +105,13 @@
 {\LARGE\bfseries\raggedright\projecttitle\par}
 \vspace{3pt}
 {\normalsize\itshape\color{greytext} A 50{,}000-row sensitivity coreset (4.4\% of the training rows) brings LightGBM within 0.0048 RMSLE of the
-full 1.13-million-row fit and beats uniform sampling at every mid size. Separately, our final forecaster, B50, has a mean development RMSLE of 0.1060 on folds 1--4, against 0.1119 for our audited
-blend trained the same way (5.3\% lower). Sales from the test periods helped choose part of its design, so this gain may be optimistic (Section~6).\par}
+full 1.13-million-row fit and beats uniform sampling at every mid size, on a retrospective test window that was earlier a development fold. Separately, our final forecaster, the audited blend of tuned LightGBM and TabPFN-TS (frozen 26 Nov 2026), has a mean development RMSLE of 0.1129 on folds 1--4 (0.1119 with its trees retrained on every origin). It was the best of about 125 variants scored on the same folds, so we report development numbers only (Section~6). A second model, B50, is exploratory and is not submitted (Appendix~A).\par}
 \vspace{4pt}
 \readout{0.1022}{full LightGBM, test RMSLE}\hfill
 \readout{0.1070}{coreset m = 50k (uniform 0.1102)}\hfill
 \readout{2.75$\times$}{speed-up incl. build}\hfill
 \readout{2.47}{total sensitivity S (in [2,6])}\hfill
-\readout{0.1060}{final B50, folds 1--4 (limits: Sec.~6)}
+\readout{0.1129}{final model, folds 1--4 (limits: Sec.~6)}
 \vspace{4pt}
 \stepwedge
 \vspace{3pt}
@@ -123,7 +122,7 @@ Group & DSC 10 \quad\textbullet\quad Dataset: Shadow Hub database, 1{,}115 hubs,
   \url{https://github.com/kushiiitd05/ShadowDsc10-ShadowHub/tree/main/1_midterm/data/raw}) \\
 Code \& README & \url{https://github.com/kushiiitd05/ShadowDsc10-ShadowHub/tree/main/3_endsem}
   (notebooks \code{notebook/01\_endterm\_results.ipynb} and \code{02\_run\_frozen\_forecaster.ipynb}, scripts in \code{code/},
-  audited models in \code{final/}, B50 in \code{final\_b50/}) \\
+  final model in \code{final/}, exploratory B50 in \code{final\_b50/}) \\
 \bottomrule
 \end{tabularx}}
 \vspace{2pt}
@@ -149,8 +148,8 @@ Code \& README & \url{https://github.com/kushiiitd05/ShadowDsc10-ShadowHub/tree/
 \begin{figure*}[t]
 \centering\includegraphics[width=0.94\linewidth]{\FIG fig_pipeline.pdf}
 \caption{\textsf{PIPELINE.} One feature pipeline, two tracks. Track A answers the course rubric with $x^\ast$ = LightGBM
-\code{cs02} on a fixed split. Track B is the forecaster we submit, B50: half audited blend, half R1 (Section~6).
-Track B is not coreset-ed (box in Section~1).}
+\code{cs02} on a fixed split. Track B is the forecaster we submit, the audited blend (Section~6). B50, a blend with R1, is
+exploratory and not submitted (Appendix~A). Track B is not coreset-ed (box in Section~1).}
 \end{figure*}
 
 \textbf{Task.} Forecast the daily order volume of each of 1{,}115 retail hubs for the next 42 days. One row is one hub on one
@@ -158,14 +157,14 @@ day. The response is skewed (median about 6{,}000 on open days, 0 on closed days
 $\log(1+y)$ and scored by RMSLE $=\sqrt{\tfrac1N\sum(\log(1+\hat y)-\log(1+y))^2}$; RMSE on the log scale and $R^2$ on the
 log scale are reported beside it, as the end-term brief asks.
 
-\begin{stamp}{Reading guide: two tracks and four models}
+\begin{stamp}{Reading guide: two tracks and the models}
 \textbf{Track A, the rubric (Sections 2--5).} $x^\ast$ = LightGBM recipe \code{cs02} (63 leaves, feature fraction 0.2, row
 bagging), trained on the fixed split; ridge is the second model; every summary is fitted with the same settings.
 \par\smallskip
-\textbf{Track B, the forecaster we submit (Sections 6--7).} B50 is an equal log-space blend. One half is the \emph{audited
-blend}: \code{hp17} (the same LightGBM, tuned: 255 leaves, feature fraction 0.15, strong L2) $\times$ 3 seeds, blended 0.8/0.2
-with TabPFN-TS (365- and 730-day contexts, 0.10 each). The other is R1, six LightGBMs and six networks. We report development
-scores only; Section~6 gives their limits.
+\textbf{Track B, the forecaster we submit (Sections 6--7).} The \emph{audited blend}: \code{hp17} (the same LightGBM, tuned:
+255 leaves, feature fraction 0.15, strong L2) $\times$ 3 seeds, blended 0.8/0.2 in log space with TabPFN-TS (365- and 730-day
+contexts, 0.10 each). We report development scores only; Section~6 gives their limits. \emph{Exploratory, not submitted:} R1
+(six LightGBMs and six networks) and B50, an equal blend of the audited blend and R1 (Appendix~A).
 \par\smallskip
 \textbf{Why Track B is not coreset-ed.} TabPFN-TS is a pretrained model that reads each hub's history at prediction time:
 it has no training loss $F$, no fitted $x^\ast$ and no rows to weight, so sensitivities are not defined for it; and the rubric's
@@ -180,7 +179,8 @@ flags. The end-term training split has \n{1,133,640} open rows with positive vol
 million cells, far above the 3-million floor of the course.
 
 \textbf{Split (fixed once, before any end-term run).} Train = every origin whose 42-day label window ends on or before
-27 Mar 2015; test = the last 42 training days, 9 May -- 19 Jun 2015 (\n{46,830} rows = 1{,}115 hubs $\times$ 42 days).
+27 Mar 2015; test = the last 42 training days, 9 May -- 19 Jun 2015 (\n{46,830} rows = 1{,}115 hubs $\times$ 42 days), which
+we call a \emph{retrospective test window} (see the box below).
 The origin of 27 Mar (labels 28 Mar -- 8 May) is a training-only holdout, used once to set the number of rounds of $x^\ast$
 and ridge's $\lambda$; the origins whose labels overlap it are purged. The settings are then frozen. Closed days are \emph{kept}
 in the test set with prediction 0 (their error is 0); this inflates $R^2$, so RMSLE without the open-but-zero rows is also
@@ -201,13 +201,15 @@ the date). For forecasting we added four rules, each because a check failed with
   0.025, fixed before scoring.
 \end{itemize}
 
-\begin{limit}{Overlap with model selection, and the check we ran}
-The end-term test window is the same 42 days as development fold~4, whose scores were part of earlier recipe decisions
-(\code{cs02} over \code{base}; the forecaster's gate and weight). No fold-4 label enters any end-term fit, sampling
-probability, column choice, number of rounds or ridge $\lambda$. To test whether the overlap mattered we re-took every decision
-with fold~4 removed (\code{code/leakage\_check.py}, table below): \textbf{none changes}. The absolute test RMSLE is still a
-development-fold number, not an untouched holdout; the coreset-versus-uniform comparison is unaffected, because both use the
-identical model and settings.
+\begin{limit}{Retrospective test window, and the check we ran}
+Track A's test window (9 May--19 Jun 2015) is the same 42 days as development fold~4, whose scores were part of earlier recipe
+decisions (\code{cs02} over \code{base}; the forecaster's gate and weight). So it is a \emph{retrospective} test window, not an
+untouched one. No fold-4 label enters any end-term fit, sampling probability, column choice, number of rounds or ridge
+$\lambda$: those used training-only data. To test whether the overlap mattered we re-took every decision with fold~4 removed
+(\code{code/leakage\_check.py}, ledger section~E, table below): \textbf{none changes}. The absolute test RMSLE is still a
+development-fold number, not an untouched holdout. Track A compares sampling methods under one fixed model, so the coreset-versus-uniform
+comparison is unaffected. A pre-registered replication on an autumn-2014 window is being added.
+% PHASE2: replace the last sentence with the Track A replication results (window, sizes, medians, verdict).
 \end{limit}
 
 \begin{table}[!htbp]
@@ -428,17 +430,90 @@ full data and every summary \textbullet\ test rows never used for fitting, sampl
 
 %-----------------------------------------------------------------------
 \needspace{28\baselineskip}
-\section{B50: the final forecaster}
+\section{The final forecaster: the audited blend}
 
-Track A studies the cost of refitting a fixed model. Track B improves the forecasting pipeline itself. Its final model is
-B50; the definition, weights and comparisons are set out below. Development folds 1--4 use forecast origins 2 Jan, 13 Feb,
-27 Mar and 8 May 2015, with 46,830 rows per window. Fold 5 starts on 19 Jun 2014 and checks the summer season.
+Track A studies the cost of refitting a fixed model. Track B improves the forecasting pipeline itself. Its final model is the
+\emph{audited blend}, frozen on 26 Nov 2026; its forecast for 20 Jun--31 Jul 2015 is \code{final/submission\_final.csv}.
+Development folds 1--4 use forecast origins 2 Jan, 13 Feb, 27 Mar and 8 May 2015, with 46,830 rows per window. Fold 5 starts on
+19 Jun 2014 and checks the summer season. A second model, B50, is exploratory research and is not submitted (Appendix~A).
 
-\input{b50_overview.tex}
+\subsection{What the final model is}
+
+\begin{eqbox}
+\textbf{The final-model equation.} Write $z=\log(1+\hat y)$; a bar is the average of the members' log forecasts.
+\[\textcolor{ultra}{z_A=0.8\,\bar z_H+0.2\,z_T}\]
+Return to order volume with
+\[
+\hat y_A=\begin{cases}
+\exp(z_A)-1, & \text{open hub-day},\\
+0, & \text{closed hub-day}.
+\end{cases}
+\]
+\end{eqbox}
+
+Here $H$ is the three-seed \code{hp17} LightGBM average and $T$ is TabPFN-TS, an equal log mix of its 365- and 730-day contexts.
+In shares of the final forecast: the three LightGBM seeds carry 80\% (about 26.7\% each) and each TabPFN-TS context 10\%.
+The weights were fixed before the final retrain; weights 0.1--0.5 were compared offline (Section~6.4).
+
+\subsection{Results: compare the same window}
+
+For \textbf{9 May--19 Jun 2015} (fold 4, Track A's retrospective test window), each forecast covers the same 46{,}830 hub-days.
+The second column is a separate comparison: the mean of the four fold RMSLEs on development folds 1--4 (not a pooled score).
+Lower is better.
+
+\begin{table}[!htbp]
+\small
+\begin{tabularx}{\linewidth}{@{}Y M M@{}}
+\toprule
+\thh{Forecast} & \thh{9 May--19 Jun} & \thh{Mean, folds 1--4} \\
+\midrule
+Track A: full \code{cs02} & 0.1022 & -- \\
+Track A: 50k sensitivity coreset & 0.1070 & -- \\
+\textbf{Audited blend (final), as frozen} & \textcolor{ultra}{\textbf{0.0999}} & \textcolor{ultra}{\textbf{0.1129}} \\
+Audited blend, trees retrained on every origin & 0.0974 & 0.1119 \\
+\bottomrule
+\end{tabularx}
+\caption{Development comparison of whole pipelines. The coreset value is the median of five repeats. The last row retrains the
+audited trees on every origin (the production way, a rescore); the row above is the frozen forecast the gate used. Sources:
+\code{endterm\_run1\_results.csv}, \code{b50\_fold\_scores.csv}, \code{protocol\_check/}.}
+\label{tab:final-window}
+\end{table}
+
+As frozen, the audited blend scores 0.1302, 0.1141, 0.1073 and 0.0999 on folds 1--4 and 0.1737 on fold 5 (summer 2014, 935 hubs,
+a season-matched diagnostic). For scale, the like-for-like \code{cs02} baseline has a four-fold mean of 0.1170 and the earlier
+three-model blend 0.1250.
+
+\begin{limit}{Two ways to score the same model}
+The frozen forecasts come from trees trained without the last six weeks of origins (the early-stopping holdout was purged even
+with fixed rounds). The production retrain uses every origin. Rescored that way, the mean on folds 1--4 is 0.1119 instead of
+0.1129. We use 0.1129, the number the freeze gate used, as the primary figure, and give 0.1119 as a labelled rescore
+(\code{protocol\_check/}). Neither is an independent test: the recipe was the best of about 125 variants scored on these folds
+(Section~7), and fold~4 is also a development fold.
+\end{limit}
+
+\subsection{What supports the blend}
+
+\textbf{Patterns in the data.} Promotion lift is about 60\% on Monday and 22\% on Friday. In the audited trees, hub
+$\times$ weekday $\times$ promotion profiles carry 46\% of split gain, and rolling order levels carry 22\%. These findings
+support representing hub-specific interactions and recent demand. They do not isolate the effect of one component, and they did
+not select the \code{hp17} recipe, which came from a random search on the development folds.
+
+\textbf{Why averaging can help.} For target $z=\log(1+y)$, log forecasts $h$ (trees) and $t$ (TabPFN-TS), the blend $0.8h+0.2t$
+has squared error
+\[
+\begin{aligned}
+\left(0.8h+0.2t-z\right)^2&=0.8\,(h-z)^2+0.2\,(t-z)^2\\
+&\quad-0.16\,(h-t)^2 .
+\end{aligned}
+\]
+Its mean squared log error is the weighted average of the members' errors minus a disagreement term. On fold 2 (as frozen) this gives
+\n{0.0139870} $-$ \n{0.0009699} $=$ \n{0.0130171}; the square root is the blend's \n{0.1141}, versus \n{0.1180} for the trees alone
+and \n{0.1192} for TabPFN-TS alone. Averaging need not beat the better member: on fold~1 the blend is \n{0.0027} worse than the
+trees alone (Section~7).
 
 \subsection{Earlier improvements and search history}
 
-The earlier steps below led to the audited half of B50. Its adoption gate is distinct from the later B50 consistency rule.
+The steps below led to the final model. Its adoption gate was fixed before the runs.
 
 \begin{eqbox}\small\textbf{Audited-blend gate, fixed before its runs.} A change is adopted only if (a) its mean gain over
 the baseline on folds 2--4 is $\ge\n{0.0024}$, twice the measured seed-to-seed noise \n{0.0012}; (b) at least 2 of the 3
@@ -458,13 +533,12 @@ LightGBM \code{base} (feature fraction 0.8) & 0.1312 \\
 \code{cs02}, 3 seeds averaged in log space & 0.1173 \\
 \code{cs02}, lr 0.025, 1000 fixed rounds, 3 seeds (\emph{like-for-like baseline}) & 0.1170 \\
 \code{hp17}, same setting, 3 seeds & 0.1141 \\
-\code{hp17} + TabPFN-TS (mix of contexts), weight 0.2 (\emph{audited blend}, frozen 26 Nov) & 0.1129 \\
-Audited blend, trees retrained on every origin (\emph{like for like} with R1) & 0.1119 \\
-\textbf{B50: 50/50 log blend of the audited blend and R1} (like for like) & \textcolor{ultra}{\textbf{0.1060}} \\
+\textbf{\code{hp17} + TabPFN-TS (mix of contexts), weight 0.2 (\emph{audited blend, the final model}, frozen 26 Nov)} & \textcolor{ultra}{\textbf{0.1129}} \\
+Audited blend, trees retrained on every origin (\emph{rescore}, production way) & 0.1119 \\
 \bottomrule
 \end{tabularx}
-\caption{From the earlier blend to B50. Rows from \code{cs02} to the frozen audited blend train without the last six weeks of
-origins (the purged early-stopping holdout); the last two rows train on every origin (\code{protocol\_check/}).}
+\caption{From the earlier blend to the final model. Rows from \code{cs02} to the frozen audited blend train without the last six
+weeks of origins (the purged early-stopping holdout); the last row trains on every origin (\code{protocol\_check/}).}
 \end{table}
 
 \textbf{What worked, and why.} \emph{Feature fraction 0.2 with bagging} ($0.1312\to0.1190$): with 342 correlated
@@ -547,12 +621,12 @@ Hurdle model & $\le$1 open-zero row per fold & nothing to model \\
 
 Error analysis of \code{cs02}: the 10 worst of 168 forecast days carry 28\% of the squared error, and they are event days
 (holidays, Easter, Sundays, school closures; RMSLE \n{0.267} vs \n{0.133}). This is why feature and model ideas that target
-ordinary days gave so little. These findings did not lead to B50.
+ordinary days gave so little. These findings did not lead to the final recipe.
 
 %-----------------------------------------------------------------------
 \section{Freeze audit of the audited blend}
 
-This audit covers the audited half of B50; \code{code/b50\_audit.py} recomputes the B50 scores. Before freezing, every gate number was recomputed from the saved out-of-fold prediction files with a separate script
+This audit covers the final model. Before freezing, every gate number was recomputed from the saved out-of-fold prediction files with a separate script
 (\code{code/freeze\_audit.py}), not taken from the run logs. Candidate formula, for hub $h$ and day $t$
 ($\ell=\log(1+\cdot)$, closed days $=0$, clipped at 0):
 \begin{eqbox}\small
@@ -596,7 +670,7 @@ Absolute 3-seed RMSLE, baseline $\to$ frozen model: fold 1 \n{0.1334$\to$0.1302}
 \thh{\#} & \thh{Check} & \thh{Result} & \thh{Evidence} \\
 \midrule
 1 & Formula = implementation & \key{PASS} & log1p blend 0.8/0.2, closed 0, clip 0, \code{hp17\_fix1000} registry check; rehearsal output rebuilt from members with max $|\Delta\ell|=0$ \\
-2 & No leakage & \key{PASS} & training labels end 19 Jun 2015 = forecast origin; TabPFN history ends 19 Jun (both manifests); hub encoding cross-fitted on training rows only; no window labels in the supplied files. Excludes R1 (Section~6) \\
+2 & No leakage & \key{PASS} & training labels end 19 Jun 2015 = forecast origin; TabPFN history ends 19 Jun (both manifests); hub encoding cross-fitted on training rows only; no window labels in the supplied files. \\
 3 & Gate from OOF files & \key{PASS} & table above; matches the run logs within \n{0.0001} rounding \\
 4 & 365/730 mix & \key{PASS} & rebuilt from the two files: max $|\Delta\ell|=0$ on 187{,}320 dev rows and 46{,}830 test rows; SHA-256 matches \\
 5 & Bagging active & \key{PASS} & saved boosters: \code{bagging\_fraction 0.85}, \code{bagging\_freq 1}, 1000 trees \\
@@ -607,7 +681,7 @@ Absolute 3-seed RMSLE, baseline $\to$ frozen model: fold 1 \n{0.1334$\to$0.1302}
 \caption{Freeze audit (full write-up: \code{docs/FREEZE\_AUDIT.md}).}
 \end{table}
 
-\begin{stamp}{Audited blend, frozen 26 Nov 2026 \textendash\ decision: GO (covers half of B50)}
+\begin{stamp}{Audited blend (the final model), frozen 26 Nov 2026 \textendash\ decision: GO}
 \input{freeze_stamp.tex}
 \end{stamp}
 
@@ -616,7 +690,7 @@ Absolute 3-seed RMSLE, baseline $\to$ frozen model: fold 1 \n{0.1334$\to$0.1302}
 the weight 0.2 was the middle of a flat curve on folds 2--4, which include fold 4; TabPFN-TS was configured on a 100-hub fold-4
 smoke run. About 120 recipe variants were scored on the same folds (20 + 8 + 80 + contexts + weights + about 40 ideas). Folds 1,
 4 and 5 are confirmation diagnostics, not untouched test sets. The supplied files have no labels for the forecast window, and we
-report no score for it. R1 has a further limit (Section~6).
+report no score for it. TabPFN-TS is a pretrained model; we have not verified that the course rules allow it.
 \end{limit}
 
 %-----------------------------------------------------------------------
@@ -624,16 +698,15 @@ report no score for it. R1 has a further limit (Section~6).
 
 \subsection{Run the saved forecasts}
 
-\textbf{B50 (final model).} Open notebook 3:
-\par\code{notebook/03\_run\_b50\_forecaster.ipynb}.
-It loads R1's 12 saved models and their inputs, then combines them with the audited blend. Inference uses LightGBM and NumPy;
-no training, GPU or PyTorch is needed. The files are in \code{final\_b50/}. The rebuild reproduces the selected forecast; it
-does not remove the validation limitation in Section~6.
+\textbf{Final model (the audited blend).} Open notebook 2,
+\par\code{notebook/02\_run\_frozen\_forecaster.ipynb}.
+It loads the three frozen boosters and their exact input matrix, adds the saved TabPFN-TS forecast, and reproduces the final
+forecast \code{final/submission\_final.csv} with a maximum log difference of \n{0.0}. Its models, matrix and manifest are in
+\code{final/}.
 
-\textbf{Audited blend (half of B50).} Notebook 2,
-\par\code{notebook/02\_run\_frozen\_forecaster.ipynb},
-loads the three frozen boosters and their exact input matrix, adds the saved TabPFN-TS forecast, and reproduces the audited
-forecast with a maximum log difference of \n{0.0}. Its models, matrix and manifest are in \code{final/}.
+\textbf{Exploratory B50 (not submitted).} Notebook 3, \code{notebook/03\_run\_b50\_forecaster.ipynb}, loads R1's 12 saved models and
+combines them with the audited blend, using LightGBM and NumPy only. The files are in \code{final\_b50/}. The rebuild reproduces
+that forecast; it does not remove the validation limitation in Appendix~A.
 
 \textbf{Tables and figures.} Notebook 1,
 \par\code{notebook/01\_endterm\_results.ipynb},
@@ -648,6 +721,7 @@ All three notebooks have setup cells for a laptop or Colab, including a sparse c
   outputs and rehearsal runs.
 \item \code{MANIFEST.sha256}: hashes of the delivery files. Check them with \code{shasum -a 256 -c MANIFEST.sha256}.
 \item \code{docs/MODEL\_EVIDENCE.md}: supporting EDA, matched-window comparisons and the blend-error identity.
+\item \code{docs/METHODOLOGY\_FIXES.md}: what changed on 6--9 Dec 2026 and why.
 \item \code{docs/FINAL\_CHECKLIST.md}: the remaining tasks and existing team owners.
 \end{itemize}
 
@@ -668,20 +742,23 @@ It checks the convex case: $S=\n{2.12}$ and the measured slope ratio \n{0.66} ca
 The audited-blend gate is \n{0.0024}, twice the measured seed-to-seed noise of \n{0.0012} on the three-fold mean.
 
 \item[Is fold 4 an untouched test?]
-No. It is also a development fold. Removing it from the recorded decisions changes none, but the score remains a development result.
+No. It is a retrospective test window: also a development fold. Removing it from the recorded decisions changes none (ledger
+section~E), and Track A's rounds, ridge $\lambda$, sensitivities and column choice used training-only data, but the score
+remains a development result.
 
 \item[Which model is submitted?]
-B50: half audited blend and half R1, in log space. The coreset study keeps \code{cs02} as $x^\ast$.
+The audited blend: three \code{hp17} seeds and TabPFN-TS, frozen on 26 Nov 2026, forecast in \code{final/submission\_final.csv}.
+The coreset study keeps \code{cs02} as $x^\ast$.
 
-\item[Is B50's gain an independent test result?]
-No. Test-period sales helped select R1's design. Section~6 records the selection history and how to interpret the gain.
+\item[What about B50?]
+Exploratory, not submitted. R1's design was partly chosen using public sales from the forecast window and the development folds,
+so B50's scores are not independently validated (Appendix~A). We do not present them as an improvement.
 
-\item[Did EDA select B50?]
-The EDA supports weekday--promotion interactions; R1's recipe came from the separate Rossmann study.
+\item[Did EDA select the final recipe?]
+The EDA supports weekday--promotion interactions; the \code{hp17} recipe came from a random search on the development folds.
 
-\item[Why not coreset R1 or the whole blend?]
-We did not run a coreset of R1, whose design overlaps the evaluation periods. TabPFN-TS is pretrained and has no training
-loss or rows to weight. Track A therefore uses \code{cs02} and ridge.
+\item[Why not coreset the whole blend?]
+TabPFN-TS is pretrained and has no training loss or rows to weight. Track A therefore uses \code{cs02} and ridge.
 
 \item[Which features matter?]
 In the audited trees, hub $\times$ weekday $\times$ promotion profiles carry 46\% of gain and rolling levels 22\%; the
@@ -698,15 +775,21 @@ Yes. The audited blend behaves differently in winter fold 1; summer fold 5 is th
 \section{Limitations and open items}
 
 \begin{itemize}
-\item \textbf{B50.} Test-period sales helped choose R1's design, so B50's gain may be optimistic (Section~6).
+\item \textbf{B50 is exploratory.} Public sales from the forecast window and the development folds helped choose R1's design, so
+  B50's scores are not independently validated and it is not the submitted model (Appendix~A).
+\item \textbf{Selection.} The final model was the best of about 125 variants scored on the same folds, so its development
+  scores carry some selection luck.
+\item \textbf{Pretrained model.} The final model uses TabPFN-TS. We have not verified that the course rules allow a pretrained
+  model.
 \item \textbf{Timing.} Development timings only; exclusive rerun pending (Section~4).
-\item \textbf{Fold 4 = test window.} No decision changes without it (Section~1), but the test RMSLE of $x^\ast$ is not from an
-  untouched holdout; no labelled window was left unused.
+\item \textbf{Fold 4 = retrospective test window.} No decision changes without it (Section~1), but the test RMSLE of $x^\ast$ is
+  not from an untouched holdout; no labelled window was left unused. Track A's replication on an autumn-2014 window is being added.
 \item \textbf{Winter.} The audited blend is \n{0.0027} worse than \code{hp17} alone on fold~1 (winter, year-end); the forecast
   window is summer and fold~5 improves, so we accept it, but it is unexplained.
 \item \textbf{Trees.} The coreset has no guarantee for trees; its advantage at mid sizes is empirical (5 repeats, 1 split). A
   check with unnormalised weights at one size was planned and not run.
 \item \textbf{Columns.} Gaussian/CountSketch projections for ridge were not run; only the column-selection experiment for trees.
+\item \textbf{No forecast-window score.} The supplied files have no sales for 20 Jun--31 Jul 2015.
 \item \textbf{Fold 5} covers 935 of 1{,}115 hubs (180 hubs lack 2014 H2 data); its error is larger because of 9 open-zero rows.
 \item \textbf{Closed rows} inflate $R^2$; read RMSLE first.
 \end{itemize}
@@ -716,11 +799,14 @@ Yes. The audited blend behaves differently in winter fold 1; summer fold 5 is th
 
 \textbf{Choose a 50{,}000-row sensitivity coreset for Track A.} It uses 4.4\% of the rows: RMSLE changes from
 \n{0.1022} to \n{0.1070}, while measured end-to-end time falls from \n{59.7} to \n{21.6} seconds (\n{2.75$\times$}). At the
-same size it beats uniform by \n{0.0032}. For ridge, the coreset build costs more than the full fit.
+same size it beats uniform by \n{0.0032}. For ridge, the coreset build costs more than the full fit. These are results on a
+retrospective test window under one fixed model; a pre-registered replication on an autumn-2014 window is being added.
+% PHASE2: replace the last sentence with the replication verdict.
 
-\textbf{B50 is the final forecasting pipeline.} Its equation and component weights are in Section~6. Mean development RMSLE
-on folds 1--4 falls from \n{0.1119} for the audited blend to \n{0.1060} for B50, trained like for like (5.3\% lower). Interpret that comparison with the selection
-history in Section~6; no forecast-window score is reported. The saved model package reproduces the forecast locally.
+\textbf{The final forecaster is the audited blend.} Its equation and weights are in Section~6. Mean development RMSLE on
+folds 1--4 is \n{0.1129} as frozen (\n{0.1119} with its trees retrained on every origin), against \n{0.1170} for the
+like-for-like \code{cs02} baseline. These are development scores from the best of about 125 variants; no forecast-window score is
+reported. B50, a blend with a second model, is exploratory and not submitted (Appendix~A).
 
 {\footnotesize\textbf{References.} [1] O.~Bachem, M.~Lucic, A.~Krause, \emph{Practical coreset constructions for machine learning},
 arXiv:1703.06476, 2017. [2] D.~P.~Woodruff, \emph{Sketching as a tool for numerical linear algebra}, arXiv:1411.4357, 2014.
@@ -730,5 +816,10 @@ arXiv:2501.02945, 2025. [5] G.~Ke et al., \emph{LightGBM: a highly efficient gra
 [6] Rossmann Store Sales, public dataset, 2015 (also cited in our midterm report).
 [7] C.~Guo, F.~Berkhahn, \emph{Entity embeddings of categorical variables}, arXiv:1604.06737, 2016.
 [8] CSE558 lectures 13--22 (sensitivity sampling, Johnson--Lindenstrauss, sketching for least squares).\par}
+
+%-----------------------------------------------------------------------
+\appendix
+\section{Exploratory research: B50 and R1 (not the submitted model)}
+\input{b50_overview.tex}
 
 \end{document}
