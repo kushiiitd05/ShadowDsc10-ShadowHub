@@ -4,22 +4,23 @@
 | Path | What it's for |
 |---|---|
 | `README.md` | The models, main results, limits and folder map |
-| `report/main.pdf` | End-term report |
-| `docs/B50_PROVENANCE.md` | How the final forecaster (B50) was built, and why its gains may be optimistic |
+| `report/main.pdf` | End-term report (the final model is the audited blend; B50 is in Appendix A, labelled exploratory) |
+| `docs/METHODOLOGY_FIXES.md` | Change log of the 6-9 Dec 2026 fixes: B50 demoted to exploratory research, Track A's test window relabelled as retrospective |
+| `docs/B50_PROVENANCE.md` | Status change (B50 is exploratory, not the submitted model), then the original record of how B50 was built |
 | `docs/PRESENTATION_BRIEF.md` | Nine-slide plan, script and question sheet |
-| `docs/MODEL_EVIDENCE.md` | What changed from the coreset model to B50, with supporting EDA, matched comparisons and blend mathematics |
+| `docs/MODEL_EVIDENCE.md` | What changed from the coreset model to the final model (the audited blend), with supporting EDA and blend mathematics; the B50 comparison is a labelled exploratory section |
 | `docs/FINAL_CHECKLIST.md` | Packaging checks, remaining team tasks and a message to share with teammates |
 | `docs/TEAM_HANDOVER.md` | What's done, what changed and what's left |
-| `docs/FREEZE_AUDIT.md` | Audit of the audited blend, which is half of B50 |
+| `docs/FREEZE_AUDIT.md` | Audit of the audited blend, which is the final model |
 | `docs/REPRODUCIBILITY.md` | How to rebuild the results |
 | `docs/RESEARCH_REPORT.md` | How we built the audited blend |
-| `notebook/01_endterm_results.ipynb` | Rebuilds the tables and figures, and recalculates the B50 scores |
-| `notebook/02_run_frozen_forecaster.ipynb` | Rebuilds the audited blend's forecast |
-| `notebook/03_run_b50_forecaster.ipynb` | Rebuilds the final B50 forecast |
-| `final_b50/` | Final B50 forecast, R1's 12 models and their inputs |
-| `protocol_check/` | Like-for-like rescore of B50 vs the audited blend (4 Dec 2026): scores, checks, derived numbers, logs |
+| `notebook/01_endterm_results.ipynb` | Rebuilds the tables and figures; its section 9 recalculates the exploratory B50 scores |
+| `notebook/02_run_frozen_forecaster.ipynb` | Rebuilds the final forecast (the audited blend), exactly |
+| `notebook/03_run_b50_forecaster.ipynb` | Rebuilds the exploratory B50 forecast (not the submitted model) |
+| `final/` | **The final model:** the audited blend's models and forecast (`final/submission_final.csv`) |
+| `final_b50/` | Exploratory: B50 forecast, R1's 12 models and their inputs. Not the submitted model |
+| `protocol_check/` | Exploratory: like-for-like rescore of B50 vs the audited blend (4 Dec 2026): scores, checks, derived numbers, logs |
 | `slides/` | The end-term deck (`DSC10_endterm.pptx` and `.pdf`) once built |
-| `final/` | The audited blend's models and forecast |
 | `results/`, `artifacts/`, `figures/` | Scores, saved forecasts and charts |
 
 ## `1_midterm/` (midterm submission)
