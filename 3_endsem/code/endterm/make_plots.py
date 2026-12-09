@@ -1,11 +1,12 @@
 """Plots 1-5, the sensitivity histogram and the speed-up table from endterm_exp.py results.
 
-Usage: python make_plots.py <results_dir> <out_dir>   (results_dir holds results.csv and sens_*.npy)
+Usage: python make_plots.py <results_dir> <out_dir> [--tag TEXT]   (results_dir holds results.csv and sens_*.npy)
+--tag appends TEXT to every plot title (used to label the replication window); without it the output is the main run's.
 Medians over repetitions with min-max bars; uniform sampling is drawn in every plot.
 """
 from __future__ import annotations
 
-import sys
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -14,6 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+TAG = ""  # set by --tag
 COLORS = {"uniform": "#7f7f7f", "hub_stratified": "#1f77b4", "sensitivity": "#d62728", "importance": "#d62728"}
 LABELS = {"uniform": "uniform", "hub_stratified": "hub-stratified", "sensitivity": "sensitivity coreset", "importance": "importance columns"}
 
@@ -38,7 +40,7 @@ def plot1(data: pd.DataFrame, model: str, out: Path) -> None:
     for method in ("uniform", "hub_stratified", "sensitivity"):
         line(ax, rows, method, "test_rmsle")
     ax.axhline(full_value(data, model, "test_rmsle"), color="k", ls="--", label="full model")
-    ax.set_xscale("log"); ax.set_xlabel("rows kept"); ax.set_ylabel("test RMSLE"); ax.set_title(f"Plot 1, rows ({model})"); ax.legend(fontsize=7)
+    ax.set_xscale("log"); ax.set_xlabel("rows kept"); ax.set_ylabel("test RMSLE"); ax.set_title(f"Plot 1, rows ({model}){TAG}"); ax.legend(fontsize=7)
     fig.tight_layout(); fig.savefig(out / f"plot1_rows_{model}.png", dpi=200); plt.close(fig)
 
 
@@ -49,7 +51,7 @@ def plot1_columns(data: pd.DataFrame, out: Path) -> None:
         line(ax, rows, method, "test_rmsle")
     ax.axhline(full_value(data, "lgbm", "test_rmsle"), color="k", ls="--", label="full model (all rows, all columns)")
     ax.set_xscale("log"); ax.set_xlabel(f"columns kept (rows fixed at {int(rows['rows_fixed'].iloc[0]):,})"); ax.set_ylabel("test RMSLE")
-    ax.set_title("Plot 1, columns (LightGBM)"); ax.legend(fontsize=7); fig.tight_layout(); fig.savefig(out / "plot1_columns_lgbm.png", dpi=200); plt.close(fig)
+    ax.set_title(f"Plot 1, columns (LightGBM){TAG}"); ax.legend(fontsize=7); fig.tight_layout(); fig.savefig(out / "plot1_columns_lgbm.png", dpi=200); plt.close(fig)
 
 
 def plot2(data: pd.DataFrame, model: str, out: Path) -> None:
@@ -62,7 +64,7 @@ def plot2(data: pd.DataFrame, model: str, out: Path) -> None:
         sub = rows[rows.method == method]
         b = band(sub, "total"); ax.plot(b["m"], b["median"], marker="o", ms=4, color=COLORS[method], label=f"{LABELS[method]}: T_build + T_train")
     b = band(rows[rows.method == "sensitivity"], "t_train"); ax.plot(b["m"], b["median"], marker="s", ms=3, ls=":", color=COLORS["sensitivity"], label="coreset: T_train only")
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlabel("rows kept"); ax.set_ylabel("seconds"); ax.set_title(f"Plot 2, time ({model})"); ax.legend(fontsize=7)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlabel("rows kept"); ax.set_ylabel("seconds"); ax.set_title(f"Plot 2, time ({model}){TAG}"); ax.legend(fontsize=7)
     fig.tight_layout(); fig.savefig(out / f"plot2_time_{model}.png", dpi=200); plt.close(fig)
 
 
@@ -71,7 +73,7 @@ def gap_plot(data: pd.DataFrame, model: str, column: str, title: str, name: str,
     fig, ax = plt.subplots(figsize=(5.2, 3.6))
     for method in ("uniform", "sensitivity"):
         line(ax, rows, method, column)
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlabel("sample size m"); ax.set_title(f"{title} ({model})"); ax.legend(fontsize=7)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlabel("sample size m"); ax.set_title(f"{title} ({model}){TAG}"); ax.legend(fontsize=7)
     fig.tight_layout(); fig.savefig(out / f"{name}_{model}.png", dpi=200); plt.close(fig)
 
 
@@ -84,7 +86,7 @@ def histogram(results: Path, out: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.2))
     for ax, model in zip(axes, ("lgbm", "ridge")):
         s = np.load(results / f"sens_{model}_rep0.npy").astype(float)
-        ax.hist(np.log10(s), bins=60, color="#d62728"); ax.set_xlabel("log10(s_i / S)"); ax.set_title(f"sensitivity scores ({model})"); ax.set_yscale("log")
+        ax.hist(np.log10(s), bins=60, color="#d62728"); ax.set_xlabel("log10(s_i / S)"); ax.set_title(f"sensitivity scores ({model}){TAG}"); ax.set_yscale("log")
     fig.tight_layout(); fig.savefig(out / "hist_sensitivity.png", dpi=200); plt.close(fig)
 
 
@@ -101,7 +103,14 @@ def speedup_table(data: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    results, out = Path(sys.argv[1]), Path(sys.argv[2])
+    global TAG
+    ap = argparse.ArgumentParser()
+    ap.add_argument("results", type=Path)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--tag", default="")
+    args = ap.parse_args()
+    results, out = args.results, args.out
+    TAG = f" {args.tag}" if args.tag else ""
     out.mkdir(parents=True, exist_ok=True)
     data = pd.read_csv(results / "results.csv")
     for model in ("lgbm", "ridge"):

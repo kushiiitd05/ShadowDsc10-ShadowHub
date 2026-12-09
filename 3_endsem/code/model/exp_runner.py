@@ -136,12 +136,17 @@ def prep(frame: pd.DataFrame, columns: list[str], categorical: set[str]) -> pd.D
     return out
 
 
-def prepare_fold(root: Path, fold_number: int, seed: int) -> dict:
-    """Load a fold once: chronological holdout, purged training origins, level baseline, cross-fitted HubID encoding."""
+def prepare_fold(root: Path, fold_number: int, seed: int, fold_dir: Path | None = None) -> dict:
+    """Load a fold once: chronological holdout, purged training origins, level baseline, cross-fitted HubID encoding.
+
+    `fold_dir` (default `<root>/data/processed/folds`) lets a fold file that was built later live in its own folder;
+    the training origins always come from `root`.
+    """
     from sklearn.preprocessing import TargetEncoder
     from src.model_pipeline import feature_columns
 
-    valid = pd.read_csv(next((root / "data/processed/folds").glob(f"fold_{fold_number}_*.csv.gz")),
+    fold_dir = Path(fold_dir) if fold_dir is not None else root / "data/processed/folds"
+    valid = pd.read_csv(next(fold_dir.glob(f"fold_{fold_number}_*.csv.gz")),
                         parse_dates=["Date", "ForecastOrigin", "HistoryStartDate", "HistoryLastDate"])
     origin = pd.Timestamp(valid["ForecastOrigin"].iloc[0])
     columns = [c for c in feature_columns(valid, "all") if c != "HubID_TargetEncoded"]
