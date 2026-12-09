@@ -6,49 +6,53 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
 
 ## 0. Read this first: the confusions we cleared
 
-1. **Two tracks and four models.**
+1. **Two tracks and the models.**
    - **Track A (the course rubric, slides 1-8):** the model $x^\*$ is LightGBM recipe `cs02` (63 leaves, feature fraction 0.2,
      row bagging 0.85, min child 80, learning rate 0.05, 1184 rounds). The second model is ridge. Every uniform,
      hub-stratified and coreset summary is fitted with exactly these settings.
-   - **Track B (the forecaster we submit, slide 9):** **B50**, an equal log-space blend of the audited blend and R1. Its
-     output is `final_b50/submission_b50.csv`.
-     - **Audited blend** (frozen 26 Nov): `hp17` (the same LightGBM, tuned: 255 leaves, feature fraction 0.15, min child 160,
-       L2 24.1, learning rate 0.025, 1000 rounds) x 3 seeds, blended with TabPFN-TS.
-     - **R1:** six LightGBM models (70%) and six embedding networks (30%). The recipe comes from our own study of the public
-       Rossmann data, the source of this dataset.
-2. **In the audited blend, the weights are 0.8 and 0.2, in log space.** B50 gives that blend and R1 50% each. 0.8 is the LightGBM average (3 seeds, about 0.267 each). 0.2 is
-   TabPFN-TS, which is itself an equal log mix of a **365-day** and a **730-day** history window, so 0.10 each. The windows
-   are 365 and 730 days, not 360, 720 or 740.
-3. **"The test set" means two things.**
-   - The **end-term test set** is 9 May-19 Jun 2015 (46,830 rows). It is labelled, and every rubric score comes from it.
-   - The **submission window** is 20 Jun-31 Jul 2015. The supplied files have no labels for it, and we report no score.
-   - Never present a score for the submission window, and never compare with any outside score.
-4. **Why is the end-term test window also development fold 4?**
-   - For Track A and the audited blend, no test label entered a fit, sampling probability, column choice, number of rounds or ridge lambda.
+   - **Track B (the forecaster we submit, slide 9):** the **audited blend**, frozen on 26 Nov 2026. Its forecast for
+     20 Jun-31 Jul 2015 is `final/submission_final.csv`.
+     - `hp17` (the same LightGBM, tuned: 255 leaves, feature fraction 0.15, min child 160, L2 24.1, learning rate 0.025,
+       1000 rounds) x 3 seeds, blended 0.8 / 0.2 in log space with TabPFN-TS.
+   - **Exploratory, not submitted (backup slide B2 only):** **R1** (six LightGBM models and six embedding networks, from our own
+     study of the public Rossmann data) and **B50**, the equal log blend of the audited blend and R1. R1's design was partly
+     chosen using public sales from the forecast window and development folds, so B50 is not independently validated. It was our
+     final forecaster until 6 Dec 2026; `docs/METHODOLOGY_FIXES.md` says why that changed.
+2. **In the audited blend, the weights are 0.8 and 0.2, in log space.** 0.8 is the LightGBM average (3 seeds, about 0.267
+   each). 0.2 is TabPFN-TS, which is itself an equal log mix of a **365-day** and a **730-day** history window, so 0.10 each.
+   The windows are 365 and 730 days, not 360, 720 or 740.
+3. **"The test window" means two things.**
+   - Track A's **retrospective test window** is 9 May-19 Jun 2015 (46,830 rows). It is labelled, and every rubric score comes
+     from it. It was earlier development fold 4, so we do not call it an untouched test set.
+   - The **forecast window** is 20 Jun-31 Jul 2015. The supplied files have no sales for it, and we report no score.
+   - Never present a score for the forecast window, and never compare with any outside score.
+4. **Why is the retrospective test window also development fold 4?**
+   - No test-window label entered a Track A fit, sampling probability, column choice, number of rounds or ridge lambda: those
+     used training-only data.
    - Fold-4 *scores* were part of earlier recipe decisions. So we re-took those decisions with fold 4 removed
-     (`code/leakage_check.py`, `results/leakage_check_without_fold4.csv`), and **none changes**.
+     (`code/leakage_check.py`, `results/leakage_check_without_fold4.csv`, ledger section E), and **none changes**.
    - We still call 0.1022 a development-fold result, not an untouched holdout.
-   - The coreset-vs-uniform comparison uses an identical model for both methods. This check does not cover R1's design history.
-5. **Why isn't B50's gain a fair test?**
+   - Track A compares sampling methods under one fixed model: the coreset and uniform use an identical model. A pre-registered
+     replication on an autumn-2014 window is being added (its results will go here when finished).
+5. **Why is B50 not the final model?**
    - Models were never trained on sales from the period they're scored on.
-   - But sales from the test periods, including 20 Jun-31 Jul 2015, helped choose R1's design in our Rossmann study.
-   - These are development comparisons. Slide 9 uses a short methods citation; the full selection history stays in report
-     section 6 and `docs/B50_PROVENANCE.md`. This section is preparation for questions, not the spoken slide script.
-6. **Why is the blend not coreset-ed?**
+   - But sales from 20 Jun-31 Jul 2015 and from our development folds helped choose R1's design in our Rossmann study. We found
+     this after scoring, and retraining R1 on project data cannot remove it.
+   - So B50's gain is not independently validated, and we do not present it as an improvement. The audited blend's decisions used
+     only the project's folds, and it was frozen two days before that study began.
+6. **Why is the final model not coreset-ed?**
    - TabPFN-TS is pretrained and reads each hub's history at prediction time. It has no training loss F, no fitted x* and
      no rows to weight, so sensitivities do not exist for it.
    - The rubric's same-model rule would also mean refitting the whole blend for 5 repeats x 7 sizes x 3 methods.
    - The `hp17` part alone could be coreset-ed at several hours of server time. The rubric does not need it.
-   - We haven't run a coreset of R1's trees or networks. The end-term test period helped choose R1's design, so R1 would not be a
-     clean x\*. The coresets stay on `cs02` and ridge.
+   - The coresets stay on `cs02` and ridge.
 7. **Is the notebook needed?** The rubric asks for slides and plots, so the notebooks are supporting material.
    - `notebook/01_endterm_results.ipynb` rebuilds every table and figure.
-   - `notebook/02_run_frozen_forecaster.ipynb` loads the frozen models and rebuilds the audited half of B50 exactly, in about 10 s.
-   - `notebook/03_run_b50_forecaster.ipynb` rebuilds the final B50 forecast, without PyTorch.
+   - `notebook/02_run_frozen_forecaster.ipynb` loads the frozen models and rebuilds the final forecast exactly, in about 10 s.
+   - `notebook/03_run_b50_forecaster.ipynb` rebuilds the exploratory B50 forecast, without PyTorch.
    - All three clone the repository themselves on Colab or a fresh machine.
-8. **Why rebuild B50?** To save all 12 R1 models so readers can reproduce the forecast locally. The rebuild retained the
-   selected recipe; it adds no accuracy result and does not remove the design-selection limitation. See
-   `docs/MODEL_EVIDENCE.md` for the mathematics and evidence behind slide 9.
+8. **Is TabPFN-TS allowed?** Not verified. It is a pretrained model, and the course rules are unclear on that. Kush asks the
+   instructor; until then, say it plainly if asked.
 
 ## 1. Flow and timing (420 s)
 
@@ -62,7 +66,7 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
 | 6 | Coreset 2/3 | Plots 3-5: the coreset model stays closer to x\* | 50 s |
 | 7 | Coreset 3/3 | Ridge checks the theory; where sampling does not help | 35 s |
 | 8 | Conclusion | Use m = 50,000 rows: +0.0048 RMSLE, 59.7 s to 21.6 s, 0.0032 better than uniform | 45 s |
-| 9 | Beyond the rubric | B50 improves development accuracy; the coreset study keeps its fixed model | 45 s |
+| 9 | Beyond the rubric | The final forecaster is the audited blend: tuned trees plus TabPFN-TS | 45 s |
 
 **Where slide 9 goes.** It goes after the conclusion.
 - Slides 1-8 follow the rubric order exactly, with the conclusion as the last rubric slide.
@@ -72,12 +76,12 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
 If the team prefers to end on the conclusion, move slide 9 into the backup slides and say one line about it on slide 8.
 
 Backup slides, shown only if asked:
-- **B1** Leakage check table.
-- **B2** Gate figure + TabPFN-TS grid.
-- **B3** Ridge Plots 3-5.
-- **B4** Experiment ledger (what failed and why).
-- **B5** Optuna plateau + finalists.
-- **B6** How B50 was built and what limits its scores (the tables in `docs/B50_PROVENANCE.md`).
+- **B1** Fold-4 check table (every decision re-taken without the retrospective test window).
+- **B2** Exploratory, not submitted: B50 fold by fold, and why it is not the final model (`docs/B50_PROVENANCE.md`).
+- **B3** What we tried (experiment ledger: what we kept, what failed and why).
+- Optional extras if the team builds them: the gate figure and TabPFN-TS grid, ridge Plots 3-5, the Optuna plateau and finalists.
+
+The built deck has the backup slides B1-B3 only.
 
 ## 2. Notation used on every slide
 
@@ -101,13 +105,13 @@ Backup slides, shown only if asked:
 - **On the slide:**
   - Shadow Hub data: 1,115 hubs, daily orders, 1 Jan 2013-19 Jun 2015.
   - After encoding: 1,133,640 training rows x 342 columns = 387.7 M cells.
-  - Split, fixed once: train = labels up to 27 Mar 2015 (the 27 Mar origin, labels 28 Mar-8 May, is a training-only holdout for rounds and ridge's lambda); test = 9 May-19 Jun 2015 (46,830 rows).
+  - Split, fixed once: train = labels up to 27 Mar 2015 (the 27 Mar origin, labels 28 Mar-8 May, is a training-only holdout for rounds and ridge's lambda); retrospective test window = 9 May-19 Jun 2015 (46,830 rows; fold 4, earlier a development fold).
   - Problem: predict $\log(1+y_{h,o+k})$ for $k=1..42$; metric RMSLE.
 - **Say:**
   - "Each row is one hub on one future day, seen from a forecast origin."
   - "Features use history up to the origin only, plus flags the business knows in advance: open days, promotions, holidays."
   - "We split once by time and never move the split."
-  - "The test window is also one of our development folds. We re-took every model decision without it, and none changed."
+  - "The test window is a retrospective one: it was also one of our development folds. We re-took every model decision that used it, without it, and none changed. The coreset rounds, ridge lambda and sensitivities used training data only."
 - **Why:**
   - Log target: volumes are skewed and errors are relative.
   - Time split: the task is forecasting, so a random split would leak the future.
@@ -229,9 +233,9 @@ Backup slides, shown only if asked:
   - "For ridge we would not sample at all."
 - **Source:** report section 10.
 
-### Slide 9 - Beyond the rubric: our final forecaster, B50
-- **Title:** B50 improves development accuracy; the coreset study keeps its fixed model.
-- **Layout:** the matched-window table on the right, two evidence lines on the left, the blend equation below. Use the short
+### Slide 9 - Beyond the rubric: our final forecaster, the audited blend
+- **Title:** Beyond the rubric: our final forecaster is the audited blend.
+- **Layout:** the equation and weight bar on the left, the matched-window table on the right, one amber limits card. Use the short
   development-results footer below. Keep the mathematical derivation, validation history and full settings in the supporting notes.
 - **On the slide:**
 
@@ -239,43 +243,53 @@ Backup slides, shown only if asked:
   |---|---|---|
   | Track A, full `cs02` | 0.1022 | — |
   | Track A, 50k coreset | 0.1070 | — |
-  | Audited blend | 0.0974 | 0.1119 |
-  | **B50** | **0.0942** | **0.1060** |
+  | **Final: audited blend, as frozen** | **0.0999** | **0.1129** |
+  | Same, trees retrained on every origin | 0.0974 | 0.1119 |
 
   - Supporting EDA: promotion lift **60% Monday / 22% Friday**; hub × weekday × promotion profiles carry **46% of split gain**.
-  - Accuracy step: tuned trees + history-based TabPFN-TS + R1's trees and embeddings; **5.3% lower** four-fold RMSLE than the audited blend (like for like).
-  - $z_{B50}=0.5z_A+0.5(0.7\bar z_{trees}+0.3\bar z_{nets})$, where $z=\log(1+\hat y)$; closed days = 0.
+  - $z=0.8\,\bar z_{\mathrm{hp17}}+0.2\,z_{\mathrm{TabPFN\text{-}TS}}$, where $z=\log(1+\hat y)$, $\bar z$ is the three-seed average and TabPFN-TS is an equal log mix of 365- and 730-day contexts; closed days = 0.
+  - **Amber card:** Development results. The recipe was the best of about 125 variants scored on these folds, and 9 May-19 Jun is also development fold 4 (report §6).
   - **Small footer:** Development results; methods and validation: report §6.
 - **Say (about 45 s):**
 
-  "The coreset study kept one model fixed. Here we improve the forecaster itself. Our EDA supports weekday–promotion
-  interactions, already present in that model. B50 adds tuned trees and history-based forecasts, blended with R1's trees and
-  embedding networks. On the same May-to-June window, RMSLE falls from 0.1022 for the full coreset-study model to 0.0942.
-  Across four development folds, B50 improves on the audited blend by 5.3%, both trained the same way. It averages the forecasts in log space, combining
-  the models' different predictions. The saved models let us reproduce the forecast locally."
+  "The coreset study kept one model fixed. This is the forecaster we submit. It averages, in log space, three tuned LightGBM
+  seeds with TabPFN-TS, a pretrained model that reads each hub's recent history; the weights are 0.8 and 0.2. Our EDA supports
+  weekday–promotion interactions, which the trees already represent. On the same May-to-June window its RMSLE is 0.0999,
+  against 0.1022 for the full coreset-study model, and its mean over four development folds is 0.1129. These are development
+  results: we picked this recipe among about 125 variants on the same folds, and May-to-June is also a development fold. We
+  report no score for the forecast window."
 
 - **How to read the table:** first score column = the same 46,830 dates and rows; second = a macro average over four windows.
   Compare within a column. The 50k score is the median of five repeats. These compare whole pipelines, not isolated changes.
-- **If asked why the blend helps:** with log forecasts $a,r$ and target $z$,
-  $\mathrm{MSE}_{B50}=\tfrac12\mathrm{MSE}_A+\tfrac12\mathrm{MSE}_{R1}-\tfrac14\operatorname{mean}(a-r)^2$.
-  On fold 2: $0.0124048408-0.0005457246=0.0118591162$, giving RMSLE 0.1089, below the audited blend (0.1135) and just below R1 (0.1092).
-  Averaging need not beat the better member; R1 has a lower overall mean (0.1040 vs 0.1060 on folds 1-4), while B50 passed the consistency rule.
+  The last row retrains the audited trees on every origin (the production way); 0.1129 is the number the freeze gate used.
+- **If asked why the blend helps:** with log forecasts $h$ (trees) and $t$ (TabPFN-TS) and target $z$,
+  $\mathrm{MSE}=0.8\,\mathrm{MSE}_H+0.2\,\mathrm{MSE}_T-0.16\operatorname{mean}(h-t)^2$.
+  On fold 2: $0.0139870-0.0009699=0.0130171$, giving RMSLE 0.1141, below the trees alone (0.1180) and TabPFN-TS alone (0.1192).
+  Averaging need not beat the better member: on fold 1 the blend is 0.0027 worse than the trees alone.
 - **If asked what the EDA proves:** it supports the patterns represented by the model. It does not establish that EDA selected
-  R1 or that any one feature caused the gain. The recipe's source and limits are in `docs/B50_PROVENANCE.md`.
-- **If asked for fold scores** (audited blend -> B50):
+  the recipe, which came from a random search, or that any one feature caused the gain.
+- **If asked for fold scores** (final model, as frozen):
 
   | Fold | 1 | 2 | 3 | 4 | 5 |
   |---|---|---|---|---|---|
-  | RMSLE | 0.1326 -> 0.1223 | 0.1135 -> 0.1089 | 0.1039 -> 0.0985 | 0.0974 -> 0.0942 | 0.1727 -> 0.1697 |
+  | RMSLE | 0.1302 | 0.1141 | 0.1073 | 0.0999 | 0.1737 |
 
-  The audited blend here uses trees trained on every origin, as R1 and the final retrain are (like for like). R1 alone: 0.1178, 0.1092,
-  0.0959, 0.0932, 0.1687. We first scored the pair as 0.1129 -> 0.1057 (6.3%) with audited trees trained without the last six weeks of
-  origins; keep that only as history (`protocol_check/README.md`).
+  Fold 5 (summer 2014, 935 hubs) is the season-matched diagnostic. Folds 1, 4 and 5 are confirmation diagnostics, not untouched
+  test sets.
 
 - **Why not coreset it:** section 0, point 6.
-- **Source:** `results/endterm_run1_results.csv`, `results/b50_fold_scores.csv`, `results/b50_checks.json`,
-  `results/feature_group_importance.csv`, `../1_midterm/results/desc_weekday_lift.csv`, `docs/MODEL_EVIDENCE.md`. The like-for-like
-  audited and B50 numbers on this slide come from `protocol_check/prodprotocol_fold_scores.csv` and `protocol_check/prodprotocol_mean_f1-4.csv`.
+- **Source:** `results/endterm_run1_results.csv`, `results/b50_fold_scores.csv` (column `audited`), `results/audit_fold_scores.csv`,
+  `results/feature_group_importance.csv`, `../1_midterm/results/desc_weekday_lift.csv`, `docs/MODEL_EVIDENCE.md`. The production-way
+  numbers come from `protocol_check/prodprotocol_fold_scores.csv` and `protocol_check/prodprotocol_mean_f1-4.csv`.
+
+### Backup slides (built in the deck)
+- **B1, fold-4 check:** the table of decisions with and without fold 4 (`results/leakage_check_without_fold4.csv`). Say: "the
+  window is retrospective; no decision changes; it does not cover R1."
+- **B2, exploratory, not submitted: B50.** Amber label: R1's design was partly chosen using public sales from the forecast
+  window and development folds; not independently validated; not the submitted model. Fold-by-fold table (audited, R1, B50, like
+  for like). Say: "we built B50 as a research check, found the selection problem, and did not submit it; we do not present
+  5.3% as an improvement."
+- **B3, what we tried:** the ledger summary.
 
 ## 4. Question sheet (answers are in the report, section 8, and section 0 above)
 
@@ -284,17 +298,19 @@ Backup slides, shown only if asked:
 | Why sensitivity sampling for trees? | No guarantee exists. Rows that rough models fit badly are the ones a small uniform sample misses. Plot 1 and Plot 5 show the gain empirically. |
 | Why ridge? | The theory is exact for it, so it checks the code: the slope ratio is 0.66 against 0.5 predicted. |
 | Noise floor? | 0.0012 seed-to-seed on the 3-fold mean; the gate is twice that. |
-| Is fold 4 a clean test? | It is also a development fold. Without it no decision changes, but we report 0.1022 as a development-fold number. |
-| Which model is submitted? | B50: 50% audited blend (`hp17` x 3 seeds + TabPFN-TS at 0.2) and 50% R1. We report no score for its forecast window. |
-| Did you use the test data? | Not to train the models for the scores shown. But sales from the test periods, including the forecast window, helped choose R1's design. We found this after scoring. The gains may be optimistic, and we say so. |
-| Where did R1 come from? | Our own study of the public Rossmann data, the source of this dataset. We retrained the recipe on our project files. |
-| Did the EDA lead to B50? | No. It supports modelling weekday and promotion together, but R1's recipe came from the Rossmann study. |
-| Why 50/50? | We fixed it before scoring the blend and didn't try any other split. |
-| Why was B50 rebuilt? | To save its 12 R1 models and reproduce the forecast locally. It retained the recipe and closely matched the earlier predictions; it did not create another accuracy gain or remove the design-selection limit. |
-| Can we compare 0.1022 and 0.1060? | No: one is a single-window result, the other a four-window average. On the same May-to-June window, compare 0.1022 with B50's 0.0942. These are development results from different pipelines. |
-| Why not R1 alone? | R1 alone has the lower average (0.1040 vs 0.1060 on folds 1-4; 0.1169 vs 0.1187 over five folds). B50 beats the audited blend on all five folds (all rows). We still chose B50: R1 is the half whose design was partly chosen with test-period sales, and our preset rule picked B50 unless R1's ordinary-day gain was at least 0.0010 higher (it was 0.0005 higher). On ordinary days in fold 2, R1 is 0.0089 worse than the audited blend. |
+| Is fold 4 a clean test? | No. It is a retrospective test window: earlier a development fold. Every decision that used it was re-taken without it and none changed (ledger section E), and Track A's rounds, ridge lambda, sensitivities and column choice used training data only. We report 0.1022 as a development-fold number. |
+| Does Track A hold on another window? | Track A compares sampling methods under one fixed model. A pre-registered replication on an autumn-2014 window is being added; its results will be in the report. |
+| Which model is submitted? | The audited blend: `hp17` x 3 seeds + TabPFN-TS at 0.2, frozen 26 Nov (`final/submission_final.csv`). We report no score for the forecast window. |
+| Did you use the test data? | Not to train any model. Track A's test window is a retrospective one (it was also a development fold) and we re-took every decision without it. For the final model, every decision used only our own folds. |
+| What about B50? | It is exploratory research, not submitted. R1's design was partly chosen with public sales from the forecast window and from our development folds, so its scores are not independently validated. We keep it, labelled, and do not present 5.3% as an improvement. |
+| Where did R1 come from? | Our own study of the public Rossmann data, the source of this dataset. We retrained the recipe on our project files, which cannot remove the selection effect. |
+| Did the EDA lead to the final model? | No. It supports modelling weekday and promotion together, but the `hp17` recipe came from a random search on the development folds. |
+| Why 0.8 and 0.2? | The weight 0.2 was the middle of {0.1, 0.2, 0.3} on folds 2-4; the curve is flat (0.0031-0.0034), and 0.3 adds only 0.0010 (below the 0.0012 noise). |
+| Why is the final model's gain "only" 0.0045? | It is nearly twice the gate (0.0024) and passes on every seed and without fold 4, but it is a small gain from the best of about 125 variants, so some of it is selection luck. We say so. |
+| Can we compare 0.1022 and 0.1129? | No: one is a single-window result, the other a four-window average. On the same May-to-June window, compare 0.1022 with the final model's 0.0999. These are development results from different pipelines. |
+| Is TabPFN-TS allowed? | Not verified. It is a pretrained model; Kush is asking the instructor. |
 | Is this state of the art? | We don't claim that. These are our own development scores, not a fair comparison with other work. |
-| Why not coreset the submitted blend? | TabPFN-TS has no training loss or rows to weight. The rubric needs one trainable model refitted on every summary. The end-term test period also helped choose R1's design, so R1 wouldn't be a clean x\*. |
+| Why not coreset the submitted blend? | TabPFN-TS has no training loss or rows to weight. The rubric needs one trainable model refitted on every summary. |
 | Why these features? | Hub x weekday x promotion profile 46% of gain, rolling levels 22%. All are known at the origin. |
 | Why not tune more? | 80 Optuna trials gave +0.0004, a third of the noise; the 5 finalists gave +0.0001 to +0.0007. |
 | Why is Plot 4 above 1? | Its denominator is x\*'s training loss; the full model's own ratio is 1.17. |
@@ -302,12 +318,13 @@ Backup slides, shown only if asked:
 
 ## 5. Do not say or show
 - No competition-platform names, leaderboard or "public" scores, rankings, "state of the art", or "beat the winner".
-  - Our numbers are development-fold and end-term-split RMSLE.
+  - Our numbers are development-fold and retrospective-test-window RMSLE.
   - They are not comparable to anything outside this project.
-- Label B50 scores as development results and cite report section 6 for the validation history. Do not call them independent
-  test results or say the EDA selected R1's recipe. The main slide and script focus on the model changes, scores and evidence.
+- Do not present B50's 5.3% (or 6.3%) as an improvement, and do not call B50 the submitted or final model. B50 appears only on
+  backup slide B2, labelled exploratory.
+- Label the final model's scores as development results and cite report section 6. Do not call any of them an independent test.
 - You may name Rossmann as the data source and where R1's recipe came from. Don't give any scores from that study.
-- Never call 0.1022 "unseen" or "a clean holdout", and never give a score for the 20 Jun-31 Jul window.
+- Never call 0.1022 "unseen", "untouched" or "a clean holdout", and never give a score for the 20 Jun-31 Jul window.
 - No server names, IP addresses, key paths or personal names other than the group list.
 
 ## 6. Slide style
