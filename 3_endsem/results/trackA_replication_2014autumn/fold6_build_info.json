@@ -1,0 +1,12 @@
+{
+  "fold": 6,
+  "origin": "2014-10-03",
+  "validation_start": "2014-10-04",
+  "validation_end": "2014-11-14",
+  "rows": 39270,
+  "hubs": 935,
+  "columns": 347,
+  "last_history_date": "2014-10-03",
+  "path": "fold_6_2014-10-03.csv.gz",
+  "sha256": "3b25ca652667dcb94fa95284add9ee07ddfedf5fc4bb63a82b76ac133bf19618"
+}
