@@ -67,7 +67,9 @@ matched-window comparison and the squared-error identity for the final blend.
 ## 8. End-term connection
 The end-term x* is the `cs02` recipe (fixed before the improvement work finished). Its sensitivity coreset reaches 0.1070 at
 50k rows against 0.1022 for the full model. The improvement work shows the model itself is saturated. So the remaining lever is
-cost, which is the subject of the end-term: a 50k-row coreset trains in a third of the time for +0.0048 RMSLE.
+cost, which is the subject of the end-term: on fold 4 a 50k-row coreset trains in a third of the time for +0.0048 RMSLE. On an
+untouched autumn-2014 window that cost trade-off held (4.24x faster, 5.6% above the full model) but the coreset's accuracy edge over
+uniform sampling did not (`docs/TRACKA_REPLICATION_RESULTS.md`).
 
 ## Five examiner questions
 1. *Why is the gate 0.0024?* Twice the measured seed-to-seed noise (0.0012) of the same recipe. A gain below that cannot be told apart from reseeding.

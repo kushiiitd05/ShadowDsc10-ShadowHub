@@ -6,6 +6,7 @@
 | `README.md` | The models, main results, limits and folder map |
 | `report/main.pdf` | End-term report (the final model is the audited blend; B50 is in Appendix A, labelled exploratory) |
 | `docs/METHODOLOGY_FIXES.md` | Change log of the 6-9 Dec 2026 fixes: B50 demoted to exploratory research, Track A's test window relabelled as retrospective |
+| `docs/TRACKA_REPLICATION_PREREG.md`, `docs/TRACKA_REPLICATION_RESULTS.md` | Pre-registration and results of the Track A replication on an untouched autumn-2014 window (partly replicates; every criterion listed) |
 | `docs/B50_PROVENANCE.md` | Status change (B50 is exploratory, not the submitted model), then the original record of how B50 was built |
 | `docs/PRESENTATION_BRIEF.md` | Nine-slide plan, script and question sheet |
 | `docs/MODEL_EVIDENCE.md` | What changed from the coreset model to the final model (the audited blend), with supporting EDA and blend mathematics; the B50 comparison is a labelled exploratory section |
@@ -21,7 +22,7 @@
 | `final_b50/` | Exploratory: B50 forecast, R1's 12 models and their inputs. Not the submitted model |
 | `protocol_check/` | Exploratory: like-for-like rescore of B50 vs the audited blend (4 Dec 2026): scores, checks, derived numbers, logs |
 | `slides/` | The end-term deck (`DSC10_endterm.pptx` and `.pdf`) once built |
-| `results/`, `artifacts/`, `figures/` | Scores, saved forecasts and charts |
+| `results/`, `artifacts/`, `figures/` | Scores, saved forecasts and charts; `results/trackA_replication_2014autumn/` and `figures/trackA_rep_*` hold the replication |
 
 ## `1_midterm/` (midterm submission)
 | Path | What it's for |

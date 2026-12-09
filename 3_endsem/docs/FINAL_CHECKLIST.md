@@ -42,7 +42,7 @@ B50 is a backup slide (B2) labelled exploratory; it is not on slide 9 and is not
 - [ ] Kush completes the planned 1-2 Dec exclusive-server timing rerun, or retains the shared-server timing qualification.
 - [ ] Kush asks the instructor whether TabPFN-TS (a pretrained model) is allowed, and checks the official rubric. Not verified; the final model uses it.
 - [ ] The team reads `METHODOLOGY_FIXES.md` and `B50_PROVENANCE.md` and confirms the final model is the audited blend.
-- [ ] Track A's pre-registered replication on an autumn-2014 window is being added; once it is done, its results go into the report, slides and `METHODOLOGY_FIXES.md`.
+- [x] Track A's pre-registered replication on an untouched autumn-2014 window is done and in the report, slides (B4), brief, notebook 1 (section 6b) and `METHODOLOGY_FIXES.md`. It partly replicates (20 of 24 criteria, 5 of 7 headline); the report's Track A claims were revised to match.
 - [ ] The team rehearses the seven-minute talk and completes the final submission.
 - [ ] Refresh `MANIFEST.sha256` after both fix branches are merged: the 9 Dec edits to the figures, report and docs make the current list stale (`shasum -a 256 -c MANIFEST.sha256` reports mismatches).
 

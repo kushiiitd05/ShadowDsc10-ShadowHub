@@ -51,7 +51,8 @@ prediction time, so it has no training loss and no rows to weight. The rubric al
 | [`notebook/`](notebook/) | `01_endterm_results.ipynb` (results, gate, leakage check), `02_run_frozen_forecaster.ipynb` (the final model, the audited blend) and `03_run_b50_forecaster.ipynb` (exploratory B50), all executed |
 | [`code/`](code/) | All code: end-term experiments, coreset, model training, TabPFN-TS member, final retrain, sanity checks, audit, leakage check, figures |
 | [`final/`](final/) | **The final model, the audited blend:** three LightGBM boosters (gzip), their exact input matrix (`forecast_matrix_open.parquet`), the forecast file `submission_final.csv`, a manifest with SHA-256, the freeze record and the checks |
-| [`docs/METHODOLOGY_FIXES.md`](docs/METHODOLOGY_FIXES.md) | Change log of the 6-9 Dec 2026 fixes: root causes, previous vs corrected protocol, results before and after, open items for staff |
+| [`docs/METHODOLOGY_FIXES.md`](docs/METHODOLOGY_FIXES.md) | Change log of the 6-9 Dec 2026 fixes: root causes, previous vs corrected protocol, results before and after, the replication verdict, open items for staff |
+| [`docs/TRACKA_REPLICATION_PREREG.md`](docs/TRACKA_REPLICATION_PREREG.md), [`docs/TRACKA_REPLICATION_RESULTS.md`](docs/TRACKA_REPLICATION_RESULTS.md) | The Track A replication on an untouched window: plan committed before scoring, and every criterion's result (partly replicates) |
 | [`final_b50/`](final_b50/) | Exploratory, not the submitted model: the B50 forecast, R1's 12 saved models, their inputs, and a manifest with SHA-256 |
 | [`docs/B50_PROVENANCE.md`](docs/B50_PROVENANCE.md) | Status change (B50 is exploratory), then how B50 was built, its checks, and why its gains are not independently validated |
 | [`protocol_check/`](protocol_check/) | The like-for-like rescore of B50 vs the audited blend (audited trees retrained on every origin, as R1 and the final retrain are): scores, checks, derived numbers and the logs. Source of the 0.1119 production-way rescore of the audited blend, and of the exploratory B50 figures |
@@ -68,8 +69,9 @@ prediction time, so it has no training loss and no rows to weight. The rubric al
 | Quantity | Value |
 |---|---|
 | Full LightGBM x\*: test RMSLE / R² (log) / fit time | 0.1022 / 0.9992 / 59.7 s (ridge 0.1592 / 0.9980 / 4.3 s) |
-| Coreset at m = 50,000 rows (4.4%) vs uniform | 0.1070 vs 0.1102 test RMSLE; 2.75x vs 5.18x end-to-end speed-up |
-| Coreset vs uniform, LightGBM | better at every size from 5k to 200k; tie at 2k |
+| Coreset at m = 50,000 rows (4.4%) vs uniform, fold 4 | 0.1070 vs 0.1102 test RMSLE; 2.75x vs 5.18x end-to-end speed-up |
+| Coreset vs uniform, LightGBM, fold 4 | below uniform at every size from 5k to 200k; tie at 2k |
+| **Replication on an untouched window** (4 Oct-14 Nov 2014, 935 hubs; `results/trackA_replication_2014autumn/`) | **Partly replicates: 20 of 24 pre-registered criteria, 5 of 7 headline criteria.** The coreset is closer to the full model at all 7 sizes (Plots 3 and 5), S 2.50-2.53, all 8 slopes negative, columns and speed-up (4.24x at 50k) replicate. The accuracy edge over uniform does not: +0.0005 at 25k and +0.0008 at 50k (fold 4: -0.0024, -0.0032), uniform at 100k beats the 50k coreset, and ridge is erratic (lambda 0.0001). See `docs/TRACKA_REPLICATION_RESULTS.md` |
 | Total sensitivity S / largest roughness alpha | 2.47 / 2.45 (LightGBM), 2.12 / 1.01 (ridge) |
 | Slope ratio Plot 5 / Plot 3 | 0.66 ridge (theory about 0.5), 0.33 LightGBM (no guarantee for trees) |
 | Features the trees use (split gain) | hub x weekday x promotion profile 46%, rolling order windows 22%, promotion calendar 8% |
@@ -94,7 +96,7 @@ independent result, and we do not present them as an improvement.
   - Identical model settings at every summary size.
   - 5 repeats with new seeds; medians with min-max bands; uniform on every plot.
   - Test-window rows are never used for fitting, sampling probabilities or column choice. Track A's rounds, ridge lambda, sensitivities and column choice used training-only data.
-  - Track A compares sampling methods under one fixed model. A pre-registered replication on an autumn-2014 window is being added; its results are not in this version.
+  - Track A compares sampling methods under one fixed model. It was replicated on an untouched autumn-2014 window with the same code and a new seed (pre-registration `docs/TRACKA_REPLICATION_PREREG.md`, results `docs/TRACKA_REPLICATION_RESULTS.md`); the replication only partly supports the fold-4 claims, as above.
 
 ## Run
 ```bash
@@ -113,11 +115,11 @@ The heavy steps (origin tables, 260 end-term fits, TabPFN-TS, final retrain) nee
 
 | Folder | Contents |
 |---|---|
-| `code/endterm/` | `endterm_exp.py` (split, x\*, sampling, coreset, timing), `coreset.py`, `make_plots.py`, `test_coreset.py` |
+| `code/endterm/` | `endterm_exp.py` (split, x\*, sampling, coreset, timing), `coreset.py`, `make_plots.py`, `test_coreset.py`; the replication: `replication.py`, `build_replication_fold.py`, `replication_report.py`, `test_replication_split.py` |
 | `code/model/` | `exp_runner.py` (recipes, folds), `helpers.py`, `blend.py`, `predict_frozen.py` (re-run the final model, the audited blend), `predict_b50.py` (rebuild exploratory B50), `b50/` (R1 recipe and packaging, exploratory), `g8_final/` (final retrain, input-matrix export, sanity checks, tests), `g10_neural/` (TabPFN-TS), `g6c_blend/` (Optuna study) |
 | `code/src/` | feature pipeline used for every run (origin tables, folds, forecast frame) |
 | `code/` | `b50_audit.py` (exploratory), `freeze_audit.py`, `leakage_check.py`, `feature_importance.py`, `make_figures.py`, `build_notebook.py`, tests |
-| `results/` | end-term results, speed-up, slopes, search tables (20 configs, 80 Optuna trials, 5 finalists, TabPFN grid), audit outputs, leakage check, feature importance, ledger |
+| `results/` | end-term results, speed-up, slopes, search tables (20 configs, 80 Optuna trials, 5 finalists, TabPFN grid), audit outputs, leakage check, feature importance, ledger; `trackA_replication_2014autumn/` (the replication) |
 | `artifacts/oof/` | out-of-fold predictions: `cs02` and `hp17` (3 seeds, folds 1-5), TabPFN-TS 365 and 730 days, `base` vs `cs02` screening runs; `b50_f1-5.csv.gz` (audited blend and R1 on folds 1-5; the audited column is the final model's) |
 | `artifacts/test_window/` | TabPFN-TS forecasts for the forecast window (365, 730, mix) with their manifests |
 | `artifacts/rehearsal_*` | two rehearsal retrains on the real path (365-day input; mix input), kept as fallbacks |
@@ -138,4 +140,4 @@ The heavy steps (origin tables, 260 end-term fits, TabPFN-TS, final retrain) nee
 - **We report no score for the forecast window.** The supplied files have no sales for it.
 - **TabPFN-TS is a pretrained model.** Whether the course rules allow it is not verified; it is a question for the instructor.
 - **Timings are not final.** They come from a shared server, and an exclusive rerun is still open.
-- **No guarantee for trees.** The coreset's advantage for LightGBM is empirical.
+- **No guarantee for trees.** The coreset's accuracy edge over uniform sampling is empirical, small and window-dependent: clear on fold 4, mixed on the untouched-window replication (within run-to-run spread at 25k-50k). The replication is one window with five repeats, retrospective, with shorter and older training data.

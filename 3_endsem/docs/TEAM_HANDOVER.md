@@ -66,8 +66,11 @@ questions, with 6-9 slides.
   re-taken without it and none changed; the rounds, ridge lambda, sensitivities and column choice used training data only.
 - Ridge is the second model.
 - The sensitivity coreset at 50k rows gives 0.1070 against 0.1102 for uniform and 0.1022 for the full model. It is 2.75x
-  faster. Track A compares sampling methods under one fixed model; a pre-registered replication on an autumn-2014 window is
-  being added.
+  faster on fold 4. Track A compares sampling methods under one fixed model. **It partly replicates** on an untouched autumn-2014
+  window (20 of 24 pre-registered criteria, 5 of 7 headline criteria): the coreset tracks the full model better (Plots 3 and 5, S,
+  slopes, columns, 4.24x speed-up at 50k), but its accuracy edge over uniform is small and window-dependent (+0.0008 at 50k there;
+  uniform at 100k beat the 50k coreset). Do not say the coreset "beats uniform at every size" or that sampling barely matters
+  for ridge (`docs/TRACKA_REPLICATION_RESULTS.md`).
 
 **Track B, what we submit.**
 - **The audited blend** (frozen 26 Nov): `hp17` (the tuned LightGBM) x 3 seeds, blended 0.8/0.2 in log space with TabPFN-TS (its
@@ -103,7 +106,7 @@ questions, with 6-9 slides.
 | 5 | Final check before submitting | one person | section 5 below |
 | 6 | Ask the course staff whether TabPFN-TS's pretrained weights are allowed, and check the official rubric | Kush | not verified; the final model (the audited blend) uses TabPFN-TS |
 | 7 | Read `docs/METHODOLOGY_FIXES.md` and `docs/B50_PROVENANCE.md` and confirm you agree that the audited blend is the final model | every member | before submitting |
-| 8 | Add the Track A replication results (autumn-2014 window) when the replication is finished | whoever runs it | report, slides, `docs/METHODOLOGY_FIXES.md` (placeholder block marked `PHASE2`) |
+| 8 | Read `docs/TRACKA_REPLICATION_RESULTS.md` and be ready to say "partly replicated" (brief, question sheet) | every presenter | report section 5, slides 3, 4, 7, 8 and B4 |
 | 9 | Submit | one person | report PDF + repository link, as the course asks |
 
 ## 5. Rules if you edit anything in `3_endsem/`

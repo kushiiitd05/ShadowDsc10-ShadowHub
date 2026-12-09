@@ -79,6 +79,12 @@ and `MANIFEST.sha256`). Documentation and notebook-generation text may be update
    `python g8_final/export_forecast_matrix.py <proj_root> <freeze_dir> forecast_matrix_open.parquet`
 6. **End-term.** `code/endterm/endterm_exp.py` runs 5 repeats x 7 sizes x 3 methods x 2 models, plus the columns
    experiment. `make_plots.py` draws the plots. `test_coreset.py` checks that S lies in [2, 6].
+   **Replication on an untouched window:** `code/endterm/build_replication_fold.py` builds the fold file for the 2014-10-03 origin
+   into a new folder; `endterm_exp.py --fold 6 --seed0 20261209 --fold-dir <that folder>` runs the same experiment, and
+   `replication_report.py` writes `results/trackA_replication_2014autumn/criteria_results.csv` and the comparison tables. Results and
+   caveats: `docs/TRACKA_REPLICATION_RESULTS.md`. The replication tests need the server data: run them with
+   `SHADOWHUB_PROJ=<proj_root> TRACKA_REP_FOLDS=<fold folder>` (146 pass with them; without them 139 pass and 7 skip).
+   Weighted LightGBM refits (the coreset fits) are not bit-repeatable under multithreading, up to 0.00065 RMSLE on one fit.
 
 7. **R1 (exploratory, not the submitted model).** `code/model/b50/` has the recipe, settings and packaging code. It needs a server and a GPU, plus a prepared
    `arms/` folder (`convert.py`). `docs/B50_PROVENANCE.md` explains where the design came from and its limits.

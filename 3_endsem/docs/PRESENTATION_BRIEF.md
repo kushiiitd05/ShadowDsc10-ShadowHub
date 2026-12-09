@@ -32,8 +32,12 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
    - Fold-4 *scores* were part of earlier recipe decisions. So we re-took those decisions with fold 4 removed
      (`code/leakage_check.py`, `results/leakage_check_without_fold4.csv`, ledger section E), and **none changes**.
    - We still call 0.1022 a development-fold result, not an untouched holdout.
-   - Track A compares sampling methods under one fixed model: the coreset and uniform use an identical model. A pre-registered
-     replication on an autumn-2014 window is being added (its results will go here when finished).
+   - Track A compares sampling methods under one fixed model: the coreset and uniform use an identical model.
+   - We replicated the whole experiment on an untouched autumn-2014 window (test labels 4 Oct-14 Nov 2014, 0 days of overlap with
+     any development fold or holdout; plan and 24 criteria committed before scoring). **It partly replicates:** 20 of 24
+     criteria pass, 5 of 7 headline criteria. The coreset's closeness to the full model, S, slopes, columns and speed-up replicate.
+     Its accuracy edge over uniform does not at 25k and 50k (+0.0005, +0.0008; fold 4: -0.0024, -0.0032), uniform at 100k beats
+     the 50k coreset, and ridge is far more sensitive to the method (lambda fell to 0.0001). See `docs/TRACKA_REPLICATION_RESULTS.md`.
 5. **Why is B50 not the final model?**
    - Models were never trained on sales from the period they're scored on.
    - But sales from 20 Jun-31 Jul 2015 and from our development folds helped choose R1's design in our Rossmann study. We found
@@ -60,12 +64,12 @@ numbers that are not there.** Figures are in `figures/` (PNG for slides, PDF for
 |---|---|---|---|
 | 1 | Data and problem | 1,115 hubs, 42 days ahead, one fixed time split | 50 s |
 | 2 | Model | LightGBM is our x\*: 36% lower RMSLE than ridge, using known-ahead and history features | 50 s |
-| 3 | Sampling + Plot 1 | A sensitivity coreset beats uniform at every size from 5k to 200k rows | 50 s |
+| 3 | Sampling + Plot 1 | On fold 4 the coreset beats uniform from 5k to 200k rows (replication: not at 25k and 50k) | 50 s |
 | 4 | Time + speed-up | 50k coreset rows: 2.75x faster end to end, build included | 45 s |
 | 5 | Coreset 1/3 | How the coreset is built: 5 rough models, sensitivities, S = 2.47 | 50 s |
 | 6 | Coreset 2/3 | Plots 3-5: the coreset model stays closer to x\* | 50 s |
 | 7 | Coreset 3/3 | Ridge checks the theory; where sampling does not help | 35 s |
-| 8 | Conclusion | Use m = 50,000 rows: +0.0048 RMSLE, 59.7 s to 21.6 s, 0.0032 better than uniform | 45 s |
+| 8 | Conclusion | A 50k coreset: +0.0048 RMSLE, 59.7 s to 21.6 s; the edge over uniform is mixed on replication | 45 s |
 | 9 | Beyond the rubric | The final forecaster is the audited blend: tuned trees plus TabPFN-TS | 45 s |
 
 **Where slide 9 goes.** It goes after the conclusion.
@@ -81,7 +85,7 @@ Backup slides, shown only if asked:
 - **B3** What we tried (experiment ledger: what we kept, what failed and why).
 - Optional extras if the team builds them: the gate figure and TabPFN-TS grid, ridge Plots 3-5, the Optuna plateau and finalists.
 
-The built deck has the backup slides B1-B3 only.
+The built deck has the backup slides B1-B4 only.
 
 ## 2. Notation used on every slide
 
@@ -92,7 +96,7 @@ The built deck has the backup slides B1-B3 only.
 | $f_i(x)=(\log(1+\hat y_i)-\log(1+y_i))^2$ | loss of training row $i$ under model $x$ |
 | $F(P,w,x)=\sum_i w_i f_i(x)$ | weighted training loss; opt $=F(P,w,x^\*)$ |
 | RMSLE $=\sqrt{\tfrac1N\sum_i f_i}$ | the metric (RMSE on the log scale) |
-| $\tilde x_1..\tilde x_5$ | rough models (LightGBM on 20k uniform rows, 5 seeds); $\alpha_t=F(P,w,\tilde x_t)/\text{opt}$ |
+| $\tilde x_1..\tilde x_5$ | rough models (LightGBM on uniform samples of n/50 rows, 5 seeds); $\alpha_t=F(P,w,\tilde x_t)/\text{opt}$ |
 | $s_i=\max_t[f_i(\tilde x_t)/F(P,w,\tilde x_t)+1/n]$ | sensitivity of row $i$; $S=\sum_i s_i$ |
 | $p_i=s_i/S$, $w_i=1/(m\,p_i)$ | sampling probability and weight; $y^\*$ = model trained on the weighted coreset |
 | $m$ | summary size (rows kept) |
@@ -143,21 +147,23 @@ The built deck has the backup slides B1-B3 only.
 - **Source:** `results/endterm_run1_results.csv`, `results/feature_group_importance.csv`.
 
 ### Slide 3 - Sampling or sketching + Plot 1
-- **Title:** A sensitivity coreset beats uniform at every size from 5k to 200k rows.
+- **Title:** On fold 4 the coreset beats uniform from 5k to 200k rows.
 - **Visual:**
   - `figures/fig_plot1_rows.png`, LightGBM panel large.
   - Small inset: `figures/fig_plot1_columns.png`.
 - **On the slide:**
   - **What:** rows (columns held at all 342). Methods: uniform (baseline), hub-stratified, sensitivity coreset.
   - **Sizes:** m = 2k, 5k, 10k, 25k, 50k, 100k, 200k; 5 repeats each; median with min-max band; dotted line = full model.
-  - At 50k: coreset 0.1070, uniform 0.1102, full 0.1022.
+  - At 50k (fold 4): coreset 0.1070, uniform 0.1102, full 0.1022.
+  - Replication card: the coreset was below uniform at 5k, 10k, 100k, 200k but not at 25k and 50k (+0.0008 at 50k).
   - Columns (rows held at 200k): 40 importance-chosen columns 0.1102 vs 40 random 0.1770.
 - **Say:**
   - "We sample rows with probability proportional to a sensitivity: rows that cheap models fit badly (event days, hubs after a gap, promotion jumps) are drawn more often and down-weighted."
   - "That suits this data, because the error sits on few days: the 10 worst of 168 forecast days carry 28% of the squared error."
   - "At 2k rows it ties: a tree with min child 80 cannot use the weights at that size."
+  - "We repeated this on an untouched autumn-2014 window. The coreset was below uniform at 5k, 10k, 100k and 200k but not at 25k and 50k, so the edge over uniform is small and depends on the window."
 - **Why not a Gaussian sketch:** trees split on original columns, so projections do not apply. Columns are chosen by importance on training rows only.
-- **Source:** report Table 2; `results/endterm_run1_results.csv`.
+- **Source:** report Table 2 and Table 4; `results/endterm_run1_results.csv`; `results/trackA_replication_2014autumn/`.
 
 ### Slide 4 - Time
 - **Title:** 50k coreset rows: 2.75x faster end to end, build included.
@@ -173,7 +179,8 @@ The built deck has the backup slides B1-B3 only.
 
 - **Say:**
   - "Speed-up = T_full / (T_build + T_train), with T_full = 59.7 s."
-  - "Uniform is faster because it has no build, but it is less accurate: to match the coreset at 50k, uniform needs 100k-200k rows."
+  - "Uniform has no build, so it is faster. On fold 4 it needed 100k-200k rows to match the coreset at 50k; on the replication window it did not: uniform at 100k beat the 50k coreset."
+- **Replication:** 50k coreset 4.24x faster than the full fit (uniform 8.29x); the full fit took 64.1 s.
 - **Limit, say it:** the timings come from a shared, busy server. An exclusive rerun is planned for 1-2 Dec. If it is done, replace these numbers and this sentence.
 - **Source:** `results/endterm_run1_speedup.csv`.
 
@@ -183,12 +190,12 @@ The built deck has the backup slides B1-B3 only.
 - **On the slide:**
   - $s_i=\max_{t}[f_i(\tilde x_t)/F(P,w,\tilde x_t)+1/n]$, with $n$ = 1,133,640 and no clusters, so $|G_{i,t}|=n$.
   - $p_i=s_i/S$, $w_i=1/(m\,p_i)$.
-  - $S$ = 2.47 (LightGBM), 2.12 (ridge). Largest roughness $\alpha_{max}$ = 2.45 (LightGBM), 1.01 (ridge).
+  - $S$ = 2.47 (LightGBM), 2.12 (ridge). Largest roughness $\alpha_{max}$ = 2.45 (LightGBM), 1.01 (ridge). Replication: $S$ = 2.50-2.53 and 2.24-2.26.
 - **Say:**
-  - "Five cheap LightGBMs on 20k uniform rows give five rough answers."
+  - "Five cheap LightGBMs on uniform samples of n/50 = 22,672 rows give five rough answers."
   - "Each row's sensitivity is its worst share of the loss across them, plus 1/n so every row stays reachable."
   - "Because we divide by the sum of losses, S must lie between 2 and 6, and a unit test enforces that."
-  - "The histogram shows a long tail: a few rows are up to about 250 times more important than uniform."
+  - "The histogram shows a long tail: a few rows are up to about 250 times more important than uniform (287 times on the replication window)."
 - **Why:** this is the rubric's recipe. For trees there is no epsilon-guarantee, so we call it sensitivity-motivated importance sampling.
 - **Source:** `results/endterm_run1_slopes_and_S.txt`.
 
@@ -203,20 +210,21 @@ The built deck has the backup slides B1-B3 only.
 - **Say:**
   - "Plot 4 does not go to zero, because its denominator is x\*'s training loss: the full model itself has a ratio of 1.17. Both methods approach that floor, and the coreset approaches it faster."
   - "Trees have no parameters to compare, so Plot 5 uses the test-prediction vector, as the rubric allows."
+  - "This part replicated on the untouched window: the coreset is better on Plots 3 and 5 at all seven sizes."
 - **Source:** report section 5; `results/endterm_run1_results.csv`.
 
 ### Slide 7 - Coreset 3/3: ridge checks the theory; honest negatives
 - **Title:** Where theory is exact, it matches; where sampling does not pay, we say so.
 - **Visual:** `figures/fig_plot345_ridge.png` (small) + three bullets.
 - **On the slide:**
-  - Ridge: slope ratio Plot 5/Plot 3 = 0.66 against about 0.5 predicted (a loss gap epsilon gives a parameter gap of sqrt(epsilon)).
-  - Ridge: test error the same for every method (0.159-0.166), and the build (18.6 s) is slower than the full fit (4.3 s). **No saving.**
+  - Ridge: slope ratio Plot 5/Plot 3 = 0.66 (replication 0.46) against about 0.5 predicted (a loss gap epsilon gives a parameter gap of sqrt(epsilon)).
+  - Ridge: on fold 4 test error the same for every method (0.159-0.166), and the build (18.6 s) is slower than the full fit (4.3 s). **No saving.** On the replication ridge was erratic (lambda fell to 0.0001; medians 0.140-0.255 against 0.1493), so we do not say sampling barely matters for ridge.
   - LightGBM at 2k rows: coreset ties uniform.
-- **Say:** "This is the check that our implementation is right, and the honest limit: for a cheap convex model, sampling saves nothing."
+- **Say:** "This is the check that our implementation is right, and the honest limit: for a cheap convex model the build costs more than the full fit, and on the replication the ridge result was erratic."
 - **Source:** report section 5.
 
 ### Slide 8 - Conclusion
-- **Title:** Use m = 50,000 rows with the sensitivity coreset.
+- **Title:** A 50k coreset: +0.0048 RMSLE, 2.75x faster than the full fit.
 - **On the slide** (four readouts):
 
   | Metric | Full model | Coreset at m = 50k | Change |
@@ -225,11 +233,12 @@ The built deck has the backup slides B1-B3 only.
   | R² (log) | 0.9992 | above 0.998 | |
   | End-to-end time | 59.7 s | 21.6 s | 2.75x faster |
 
-  - vs uniform at 50k: **0.0032** better.
-  - To match the coreset's error, uniform needs 2-4x as many rows.
+  - vs uniform at 50k: **0.0032** better on fold 4; **+0.0008** (not better) on the replication.
+  - Fold 4: uniform needed 2-4x as many rows to match the coreset. Replication: no such gap.
+  - Line on the slide: "Replicated on an untouched autumn-2014 window: the tracking-the-full-model results hold; the accuracy edge over uniform is mixed (see B4)." 
 - **Say:**
   - "4.4% of the rows, a third of the time, and the error rises by 0.0048."
-  - "Uniform at the same size is faster but 0.0032 worse."
+  - "On fold 4 uniform at the same size was faster but 0.0032 worse. On an untouched autumn-2014 window it was not worse: the coreset's edge over uniform is small and depends on the window."
   - "For ridge we would not sample at all."
 - **Source:** report section 10.
 
@@ -290,16 +299,19 @@ The built deck has the backup slides B1-B3 only.
   for like). Say: "we built B50 as a research check, found the selection problem, and did not submit it; we do not present
   5.3% as an improvement."
 - **B3, what we tried:** the ledger summary.
+- **B4, replication on an untouched window: partly replicates.** The coreset-minus-uniform figure for both windows (LightGBM and
+  ridge), "20 of 24 criteria, 5 of 7 headline", a Replicated card and a Did-not-replicate card. Say the straight answer from the
+  question sheet.
 
 ## 4. Question sheet (answers are in the report, section 8, and section 0 above)
 
 | Question | Short answer |
 |---|---|
-| Why sensitivity sampling for trees? | No guarantee exists. Rows that rough models fit badly are the ones a small uniform sample misses. Plot 1 and Plot 5 show the gain empirically. |
-| Why ridge? | The theory is exact for it, so it checks the code: the slope ratio is 0.66 against 0.5 predicted. |
-| Noise floor? | 0.0012 seed-to-seed on the 3-fold mean; the gate is twice that. |
+| Why sensitivity sampling for trees? | No guarantee exists. Rows that rough models fit badly are the ones a small uniform sample misses. The coreset does fit the full model more closely (Plots 3 and 5, both windows); its test-RMSLE edge over uniform is small and window-dependent. |
+| Why ridge? | The theory is exact for it, so it checks the code: the slope ratio is 0.66 (0.46 on the replication) against 0.5 predicted. |
+| Noise floor? | 0.0012 seed-to-seed on the 3-fold mean; the gate is twice that. Separately, weighted LightGBM refits are not bit-repeatable (up to 0.00065 RMSLE on one fit), about the size of the replication's 25k and 50k gaps. |
 | Is fold 4 a clean test? | No. It is a retrospective test window: earlier a development fold. Every decision that used it was re-taken without it and none changed (ledger section E), and Track A's rounds, ridge lambda, sensitivities and column choice used training data only. We report 0.1022 as a development-fold number. |
-| Does Track A hold on another window? | Track A compares sampling methods under one fixed model. A pre-registered replication on an autumn-2014 window is being added; its results will be in the report. |
+| Did the coreset result replicate? | Partly. On an untouched autumn-2014 window 20 of 24 pre-registered criteria and 5 of 7 headline criteria pass. The structure replicates: the coreset is closer to the full model at all seven sizes (Plots 3 and 5), S is 2.50-2.53, all eight slopes are negative, importance columns beat random, and the 50k coreset is 5.6% above the full model and 4.24x faster. The headline accuracy claim does not: the coreset was not better than uniform at 25k and 50k (+0.0005, +0.0008), uniform at 100k beat the 50k coreset, and ridge was erratic. We revised the report to say the coreset's accuracy edge is small and window-dependent. |
 | Which model is submitted? | The audited blend: `hp17` x 3 seeds + TabPFN-TS at 0.2, frozen 26 Nov (`final/submission_final.csv`). We report no score for the forecast window. |
 | Did you use the test data? | Not to train any model. Track A's test window is a retrospective one (it was also a development fold) and we re-took every decision without it. For the final model, every decision used only our own folds. |
 | What about B50? | It is exploratory research, not submitted. R1's design was partly chosen with public sales from the forecast window and from our development folds, so its scores are not independently validated. We keep it, labelled, and do not present 5.3% as an improvement. |
@@ -324,6 +336,8 @@ The built deck has the backup slides B1-B3 only.
   backup slide B2, labelled exploratory.
 - Label the final model's scores as development results and cite report section 6. Do not call any of them an independent test.
 - You may name Rossmann as the data source and where R1's recipe came from. Don't give any scores from that study.
+- Do not say the coreset "beats uniform at every size" or "needs fewer rows than uniform", or that sampling barely matters for ridge:
+  the replication did not support those statements.
 - Never call 0.1022 "unseen", "untouched" or "a clean holdout", and never give a score for the 20 Jun-31 Jul window.
 - No server names, IP addresses, key paths or personal names other than the group list.
 
