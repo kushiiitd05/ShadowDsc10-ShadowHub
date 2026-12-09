@@ -1,6 +1,50 @@
 # How B50 was built, and how to read its scores
 
-Written 30 Nov 2026. Read this before quoting a B50 number.
+## Status change, 6-9 Dec 2026: B50 is exploratory research, not the submitted model
+
+**B50 and R1 have been removed from the primary results. The final model is the audited blend** (`hp17` LightGBM x 3 seeds,
+blended 0.8 / 0.2 in log space with TabPFN-TS, frozen 26 Nov 2026 in `final/`). Its forecast for 20 Jun-31 Jul 2015 is
+[`../final/submission_final.csv`](../final/submission_final.csv) (SHA-256 `7d44a050...4484`). Everything below this section is the
+original 30 Nov record. It is kept word for word as history, so wherever it calls B50 "final", read "was our final forecaster
+until 6 Dec".
+
+**Why.**
+- R1's architecture and feature recipe were chosen in an outside study that used the public source data.
+- That study scored its feature comparisons on **20 Jun-31 Jul 2015, which is our forecast window**, and used validation
+  windows that overlap development fold 4 and other development folds (details in the tables below).
+- Retraining R1 on the project files, as the rebuild did, cannot remove this. The choices are already inside the recipe.
+- So B50's development gain (0.1060 against 0.1119 for the audited blend, like for like, "5.3%") is **not independently
+  validated**. Our disclosure said so, but a gain that we cannot validate should not be the headline of the submitted model.
+  The earlier decision (30 Nov-5 Dec) to submit B50 with a warning is therefore reversed.
+
+**What replaced it.** The audited blend. Its decisions used only the project's folds and are in
+`../results/experiment_ledger.md` and `FREEZE_AUDIT.md`. It was frozen on 26 Nov 2026, two days before the outside study began.
+Mean development RMSLE on folds 1-4 (all rows):
+
+| Audited blend | RMSLE | Use |
+|---|---|---|
+| **As frozen** (trees trained without the last six weeks of origins; the number the freeze gate used) | **0.1129** | primary figure |
+| Production-way rescore (trees retrained on every origin; `../protocol_check/`) | 0.1119 | like for like with the production retrain; labelled as a rescore |
+
+For scale: the like-for-like `cs02` baseline scores 0.1170 and the earlier three-model blend 0.1250.
+
+**What B50 and R1 are now.** Exploratory research: *design partly chosen using public sales from the forecast window and
+development folds; not independently validated; not the submitted model.* All code, the 12 saved R1 models, `final_b50/`,
+`protocol_check/` and the scores stay in the repository, and nothing in the frozen folders was changed. B50 numbers appear
+only in places labelled exploratory: the report's Appendix A, a backup slide, notebooks 1 (section 9) and 3, the exploratory
+sections of the other docs, this file and `protocol_check/`.
+**We do not present 5.3% (or 6.3%) as an improvement.** We also cannot say whether B50 would have won on data that played no
+part in R1's design.
+
+**What the final model does not claim.** The audited blend has its own limits: it was the best of about 125 variants scored on
+the same folds; fold 4 is also a development fold; folds 1, 4 and 5 are diagnostics; whether TabPFN-TS (a pretrained model) is
+allowed by the course rules is not verified; and we report no score for the forecast window. See `METHODOLOGY_FIXES.md` for the
+change log and the open items.
+
+---
+
+## Original record, written 30 Nov 2026 (kept as history; superseded where it calls B50 "final")
+*Written 30 Nov 2026. Read this before quoting a B50 number.*
 
 ## What B50 is
 B50 is our final forecaster. It's the equal log-space blend of two forecasts, with closed days set to 0:
