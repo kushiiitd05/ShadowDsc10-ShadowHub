@@ -63,10 +63,21 @@ class Data:
         self.feats = feats
         numeric = [c for c in feats if str(self.x[c].dtype) not in ("category", "object", "string")]
         self.numeric = numeric
-        med = self.x[numeric].median()
-        scale = self.x[numeric].fillna(med).std().replace(0, 1.0)
+        med, scale = ridge_scaling(self.x[numeric])
         self.num = lambda f: ((f[numeric].fillna(med) - med) / scale).to_numpy(np.float32)  # noqa: E731
         self.n = len(self.y)
+
+
+def ridge_scaling(x: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """Median (for filling) and scale (std after filling, 0 -> 1) of each numeric column of the training matrix.
+
+    A column that is entirely missing in the training matrix (e.g. the 728-day lag columns for origins less than two years after the
+    start of the data) has no median and no scale; it contributes 0 (median 0, scale 1) instead of turning the whole design matrix NaN.
+    Columns with at least one value are scaled exactly as before, so the main run is unchanged.
+    """
+    med = x.median().fillna(0.0)
+    scale = x.fillna(med).std().replace(0, 1.0).fillna(1.0)
+    return med, scale
 
 
 def test_metrics(d: Data, pred_open: np.ndarray) -> dict:
@@ -118,14 +129,21 @@ def tune(d: Data, n_jobs: int, seed0: int = SEED0) -> tuple[int, float]:
     m = lgb.LGBMRegressor(n_estimators=1500, random_state=seed0, n_jobs=n_jobs, verbosity=-1, **LGB)
     m.fit(d.x, d.y, eval_set=[(d.xh, d.yh)], callbacks=[lgb.early_stopping(100, verbose=False)])
     rounds = int(m.best_iteration_ or 1500)
+    return rounds, tune_ridge(d)
+
+
+def tune_ridge(d: Data) -> float:
+    """Ridge lambda by grid on the training-only holdout; refuses a non-finite holdout score instead of silently keeping the default."""
     rr, best = RidgeModel(d, 0.0), (np.inf, 1.0)
     allidx = np.arange(d.n)
     for lam in (1e-4, 1e-3, 1e-2, 1e-1, 1.0):
         rr.lam = lam
         theta = rr.fit(allidx, None, 0)
         score = float(np.mean((rr.predict(theta, d.xh) - d.yh) ** 2))
+        if not np.isfinite(score):
+            raise ValueError(f"ridge holdout score is not finite for lambda={lam}: check the design matrix for all-missing columns")
         best = min(best, (score, lam))
-    return rounds, best[1]
+    return best[1]
 
 
 def mean_loss(model, fitted, frame: pd.DataFrame, y: np.ndarray) -> float:
@@ -265,7 +283,11 @@ def main() -> int:
     print(f"data ready: P={d.n} rows, {len(d.feats)} features, test={len(d.actual)} rows, load {time.perf_counter() - t0:.0f}s", flush=True)
     tune_path = args.out_dir / "tuned.json"
     if tune_path.exists():
-        rounds, lam = json.loads(tune_path.read_text())["rounds"], json.loads(tune_path.read_text())["lam"]
+        tuned = json.loads(tune_path.read_text())
+        rounds, lam = tuned["rounds"], tuned["lam"]
+        if lam is None:   # resume: LightGBM rounds already fixed, ridge lambda still to be chosen on the same holdout
+            lam = tune_ridge(d)
+            tune_path.write_text(json.dumps({"rounds": rounds, "lam": lam}))
     else:
         rounds, lam = tune(d, args.n_jobs, args.seed0)
         tune_path.write_text(json.dumps({"rounds": rounds, "lam": lam}))

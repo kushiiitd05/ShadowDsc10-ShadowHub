@@ -125,6 +125,31 @@ def test_coreset_weights_reach_the_fits_normalised_to_mean_one(monkeypatch) -> N
     assert np.array_equal(seen["ridge"], np.ones(150))
 
 
+def test_ridge_scaling_survives_all_missing_columns_and_keeps_the_old_formula() -> None:
+    """The replication's training set has two columns that are entirely missing (the 728-day lags); the first ridge run turned NaN."""
+    rng = np.random.default_rng(3)
+    ok = pd.DataFrame({"a": rng.normal(5, 2, 300), "b": rng.integers(0, 4, 300).astype(float), "const": np.full(300, 7.0)})
+    ok.loc[::7, "a"] = np.nan
+    old_med = ok.median()
+    old_scale = ok.fillna(old_med).std().replace(0, 1.0)
+    med, scale = endterm_exp.ridge_scaling(ok)
+    assert med.equals(old_med) and scale.equals(old_scale)          # no all-missing column: exactly the main run's scaling
+    broken = ok.assign(lag728=np.nan)
+    med, scale = endterm_exp.ridge_scaling(broken)
+    assert med["lag728"] == 0.0 and scale["lag728"] == 1.0 and np.isfinite(med).all() and np.isfinite(scale).all()
+    z = ((broken.fillna(med) - med) / scale).to_numpy(np.float32)
+    assert np.isfinite(z).all() and (z[:, -1] == 0).all()
+
+
+def test_tune_ridge_returns_a_grid_value_and_refuses_a_non_finite_score() -> None:
+    d = _FakeData()
+    d.xh, d.yh = d.x.iloc[:100].copy(), d.y[:100].copy()
+    assert endterm_exp.tune_ridge(d) in (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
+    d.xh.iloc[0, 0] = np.nan
+    with pytest.raises(ValueError, match="not finite"):
+        endterm_exp.tune_ridge(d)
+
+
 # ------------------------------------------------------------------ the registered criteria (pure, uses the main run's CSV)
 
 
